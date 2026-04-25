@@ -16,19 +16,46 @@ class FlashcardGenOutput(BaseModel):
 from app.logger import get_logger
 log = get_logger("flashcard_engine")
 
-async def generate_flashcards_from_text(text: str, topic_name: str) -> List[FlashcardGeneration]:
+async def generate_flashcards_from_text(
+    text: str,
+    topic_name: str,
+    card_count: int = 5,
+    question_type: str = "short",
+) -> List[FlashcardGeneration]:
     """
     Extracts high-yield flashcards from a learning session text.
+    card_count: number of cards to generate (max 12 for free tier).
+    question_type: 'short', 'long', or 'tricky'.
     """
+    type_instructions = {
+        "short": (
+            "Create SHORT answer flashcards. Each answer should be 1-2 sentences max. "
+            "Focus on definitions, key terms, and quick recall facts."
+        ),
+        "long": (
+            "Create DETAILED answer flashcards. Each answer should be 3-5 sentences. "
+            "Include explanations, context, and reasoning behind the concept."
+        ),
+        "tricky": (
+            "Create TRICKY, thought-provoking flashcards. Use questions that test deeper "
+            "understanding — 'why' and 'how' questions, edge cases, common misconceptions, "
+            "and counter-intuitive facts. Answers should clarify the trick clearly."
+        ),
+    }
+
+    style_guide = type_instructions.get(question_type, type_instructions["short"])
+
     system_prompt = (
         "You are an expert anki card creator. Based on the provided learning material below, "
-        "extract the most important concepts and format them as flashcards.\n\n"
+        f"extract exactly {card_count} important concepts and format them as flashcards.\n\n"
         f"Topic: {topic_name}\n"
         f"Text to summarize:\n{text}\n\n"
+        f"Style: {style_guide}\n\n"
         "Guidelines:\n"
         "1. Follow the Minimum Information Principle: Keep answers concise and atomized.\n"
         "2. Do not create overlapping or redundant cards.\n"
-        "3. Output MUST be valid JSON conforming to this schema:\n"
+        f"3. Generate EXACTLY {card_count} flashcards.\n"
+        "4. Output MUST be valid JSON conforming to this schema:\n"
         "{\n"
         '  "cards": [\n'
         '    {"front": "...", "back": "..."}\n'

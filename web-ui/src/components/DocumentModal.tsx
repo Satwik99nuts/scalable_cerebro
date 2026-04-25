@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, FileText, Trash2, Loader2, Database } from "lucide-react";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface DocumentModalProps {
   isOpen: boolean;
@@ -21,9 +22,8 @@ export default function DocumentModal({ isOpen, onClose, onSelectDocument }: Doc
     const fetchDocuments = async () => {
       setIsLoading(true);
       try {
-        const res = await fetch("http://127.0.0.1:8000/documents");
-        const data = await res.json();
-        if (mounted) setDocuments(data.documents || []);
+        const data = await safeFetch<{ documents: string[] }>(`${API_BASE}/documents`);
+        if (mounted) setDocuments(data?.documents || []);
       } catch (error) {
         console.error("Failed to fetch documents", error);
       } finally {
@@ -43,7 +43,7 @@ export default function DocumentModal({ isOpen, onClose, onSelectDocument }: Doc
   const handleDelete = async (filename: string) => {
     setIsDeleting(filename);
     try {
-      const res = await fetch(`http://127.0.0.1:8000/documents/${encodeURIComponent(filename)}`, {
+      const res = await fetch(`${API_BASE}/documents/${encodeURIComponent(filename)}`, {
         method: "DELETE"
       });
       if (res.ok) {

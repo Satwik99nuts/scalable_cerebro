@@ -1,0 +1,59 @@
+{
+  "subject": "AI-generated text detection",
+  "topics": [
+    {
+      "name": "Introduction to AI-generated Text",
+      "prerequisites": [],
+      "bloom_level": 1,
+      "description": "Understanding the basics of AI-generated text and its applications."
+    },
+    {
+      "name": "Natural Language Processing Fundamentals",
+      "prerequisites": [
+        "Introduction to AI-generated Text"
+      ],
+      "bloom_level": 2,
+      "description": "Learning the core concepts of natural language processing."
+    },
+    {
+      "name": "Machine Learning for Text Analysis",
+      "prerequisites": [
+        "Natural Language Processing Fundamentals"
+      ],
+      "bloom_level": 3,
+      "description": "Applying machine learning techniques to analyze and understand text."
+    },
+    {
+      "name": "Deep Learning Models for Text Generation",
+      "prerequisites": [
+        "Machine Learning for Text Analysis"
+      ],
+      "bloom_level": 4,
+      "description": "Exploring deep learning models used for generating text."
+    },
+    {
+      "name": "Text Detection and Classification Techniques",
+      "prerequisites": [
+        "Deep Learning Models for Text Generation"
+      ],
+      "bloom_level": 5,
+      "description": "Developing skills in detecting and classifying AI-generated text."
+    },
+    {
+      "name": "Evaluating AI-generated Text Detection Models",
+      "prerequisites": [
+        "Text Detection and Classification Techniques"
+      ],
+      "bloom_level": 5,
+      "description": "Learning to evaluate the performance of AI-generated text detection models."
+    },
+    {
+      "name": "Advanced Techniques in AI-generated Text Detection",
+      "prerequisites": [
+        "Evaluating AI-generated Text Detection Models"
+      ],
+      "bloom_level": 6,
+      "description": "Exploring advanced techniques and state-of-the-art methods in AI-generated text detection."
+    }
+  ]
+}

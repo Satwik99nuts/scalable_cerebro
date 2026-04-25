@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Paperclip, Mic, StopCircle, ArrowUp, FileText, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface InputBarProps {
   onSendMessage: (msg: string) => void;
@@ -36,9 +37,8 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
     if (!showDocPicker) return;
     const fetchDocs = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/documents");
-        const data = await res.json();
-        setDocuments(data.documents || []);
+        const data = await safeFetch<{ documents: string[] }>(`${API_BASE}/documents`);
+        setDocuments(data?.documents || []);
       } catch (error) {
         console.error("Failed to fetch documents", error);
       }
@@ -61,7 +61,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
   useEffect(() => {
     const checkVoiceStatus = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/voice/status");
+        const res = await fetch(`${API_BASE}/voice/status`);
         if (res.ok) {
           const data = await res.json();
           setIsRecording(data.listening);
@@ -80,7 +80,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
     
     try {
       const endpoint = targetState ? "start" : "stop";
-      const res = await fetch(`http://127.0.0.1:8000/voice/${endpoint}`, { method: "POST" });
+      const res = await fetch(`${API_BASE}/voice/${endpoint}`, { method: "POST" });
       if (!res.ok) {
         setIsRecording(!targetState);
       }
@@ -107,7 +107,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
     }
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/upload", {
+      const response = await fetch(`${API_BASE}/upload`, {
         method: "POST",
         body: formData,
       });
@@ -118,9 +118,34 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
         throw new Error(detail);
       }
 
+      const resData = await response.json();
       const label = fileNames.length === 1
         ? fileNames[0]
         : `${fileNames.length} files (${fileNames.join(", ")})`;
+
+      if (resData.status === "processing" && resData.tasks) {
+        // Poll tasks
+        let allDone = false;
+        while (!allDone) {
+          allDone = true;
+          for (const t of resData.tasks) {
+            const statRes = await fetch(`${API_BASE}/tasks/status/${t.task_id}`);
+            if (statRes.ok) {
+              const stat = await statRes.json();
+              if (stat.status === "FAILURE") {
+                console.error(`Upload task failed:`, stat.result);
+              }
+              if (stat.status !== "SUCCESS" && stat.status !== "FAILURE") {
+                allDone = false;
+              }
+            }
+          }
+          if (!allDone) {
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+        }
+      }
+
       alert(`Successfully uploaded and indexed ${label}!`);
     } catch (error) {
       console.error("Upload error:", error);

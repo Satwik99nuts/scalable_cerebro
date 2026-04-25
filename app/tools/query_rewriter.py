@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import json
 import re
-from groq import AsyncGroq
 
+from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_API_KEY, GROQ_MODEL
 from app.logger import get_logger
 
@@ -84,8 +84,7 @@ async def rewrite_query(
     )
 
     try:
-        client = AsyncGroq(api_key=GROQ_API_KEY)
-        response = await client.chat.completions.create(
+        response = await gateway_acompletion(
             messages=[
                 {"role": "system", "content": _REWRITE_SYSTEM_PROMPT},
                 {

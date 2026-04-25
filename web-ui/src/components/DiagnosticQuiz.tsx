@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Brain, CheckCircle2, XCircle, ChevronRight, Loader2, Trophy } from "lucide-react";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface DiagnosticQuestion {
   id: string;
@@ -33,19 +34,17 @@ export default function DiagnosticQuiz() {
   const [selectedDoc, setSelectedDoc] = useState<string>("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/documents")
-      .then((res) => res.json())
-      .then((data) => setDocuments(data.documents || []))
+    safeFetch<{ documents: string[] }>(`${API_BASE}/documents`)
+      .then((data) => setDocuments(data?.documents || []))
       .catch((err) => console.error("Failed to fetch documents:", err));
   }, []);
 
   const startQuiz = async () => {
     setPhase("loading");
     try {
-      const url = selectedDoc ? `http://127.0.0.1:8000/diagnostic/start?filename=${encodeURIComponent(selectedDoc)}` : "http://127.0.0.1:8000/diagnostic/start";
-      const res = await fetch(url, { method: "POST" });
-      const data = await res.json();
-      if (data.questions && data.questions.length > 0) {
+      const url = selectedDoc ? `${API_BASE}/diagnostic/start?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/diagnostic/start`;
+      const data = await safeFetch<QuizData>(url, { method: "POST" });
+      if (data && data.questions && data.questions.length > 0) {
         setQuiz(data);
         setCurrentQ(0);
         setAnswers([]);
@@ -88,8 +87,8 @@ export default function DiagnosticQuiz() {
   const submitAnswers = async () => {
     setSubmitting(true);
     try {
-      const url = selectedDoc ? `http://127.0.0.1:8000/diagnostic/submit?filename=${encodeURIComponent(selectedDoc)}` : "http://127.0.0.1:8000/diagnostic/submit";
-      await fetch(url, {
+      const url = selectedDoc ? `${API_BASE}/diagnostic/submit?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/diagnostic/submit`;
+      await safeFetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers }),

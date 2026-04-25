@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, MessageSquare, Trash2, Loader2, Edit2, Check, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface ChatSession {
   id: string;
@@ -30,9 +31,8 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
     const fetchSessions = async () => {
       setIsLoading(true);
       try {
-        const res = await fetch("http://127.0.0.1:8000/sessions");
-        const data = await res.json();
-        if (mounted) setSessions(data.sessions || []);
+        const data = await safeFetch<{ sessions: ChatSession[] }>(`${API_BASE}/sessions`);
+        if (mounted) setSessions(data?.sessions || []);
       } catch (error) {
         console.error("Failed to fetch sessions", error);
       } finally {
@@ -55,7 +55,7 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
     
     setIsDeleting(sessionId);
     try {
-      const res = await fetch(`http://127.0.0.1:8000/sessions/${sessionId}`, {
+      const res = await fetch(`${API_BASE}/sessions/${sessionId}`, {
         method: "DELETE"
       });
       if (res.ok) {
@@ -85,7 +85,7 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
     }
 
     try {
-      const res = await fetch(`http://127.0.0.1:8000/sessions/${sessionId}`, {
+      const res = await fetch(`${API_BASE}/sessions/${sessionId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: editTitle.trim() })

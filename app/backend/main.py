@@ -51,43 +51,26 @@ async def health_check():
 
 @app.post("/upload")
 async def upload_documents(files: List[UploadFile] = File(...)):
-    """Accepts document files (PDF, TXT, MD, DOCX, CSV), saves them, and ingests them into Chroma."""
-    doc_dir = "documents"
-    os.makedirs(doc_dir, exist_ok=True)
-    
-    total_chunks = 0
-    processed_files = []
-    
+    """Accepts documents, saves them to Cloud Storage, and queues background ingestion."""
+    task_ids = []
     try:
+        from app.backend.tasks.ingest_tasks import ingest_document_task
+        from app.backend.storage import upload_file_to_cloud
+        
         for file in files:
             original_name = file.filename
-            file_path = os.path.join(doc_dir, original_name)
-            with open(file_path, "wb") as f:
-                f.write(await file.read())
+            file_bytes = await file.read()
+            
+            # Upload to Supabase Storage Bucket
+            upload_file_to_cloud(file_bytes, original_name)
 
-            chunks_added = ingest(file_path, original_filename=original_name)
+            # Schedule background task using the cloud filename
+            task = ingest_document_task.delay(original_name, original_name)
+            task_ids.append({"filename": original_name, "task_id": task.id})
 
-            if chunks_added == -1:
-                # Scanned / image-only PDF — no text extractable without OCR
-                try: os.remove(file_path) 
-                except: pass
-                raise HTTPException(
-                    status_code=422,
-                    detail=(
-                        f"'{original_name}' appears to be a scanned/image-based PDF. "
-                        "Text cannot be extracted without OCR. "
-                        "Please use a digital (text-based) PDF, or copy-paste the text content manually."
-                    )
-                )
-
-            total_chunks += chunks_added
-            processed_files.append(original_name)
-
-        return {"status": "success", "files": processed_files, "chunks_added": total_chunks}
-    except HTTPException:
-        raise
+        return {"status": "processing", "tasks": task_ids}
     except Exception as e:
-        log.error("Upload failed: %s", e)
+        log.error("Upload dispatcher failed: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/documents")
@@ -242,6 +225,103 @@ async def get_learning_path(filename: str | None = None, db: Session = Depends(g
     path = generate_personalized_path(data["topics"], mastery)
     return {"path": path, "subject": data["subject"]}
 
+
+class SubjectExploreRequest(BaseModel):
+    subject: str
+
+@app.post("/subject/explore")
+async def explore_subject(request: SubjectExploreRequest):
+    """Generate a rich exploration overview for any subject using Groq."""
+    import json
+    from pathlib import Path
+    from app.backend.llm_client import groq_client
+    from app.config import GROQ_MODEL
+
+    subject = request.subject.strip()
+    if not subject:
+        raise HTTPException(status_code=400, detail="Subject is required")
+
+    # Check cache first
+    cache_dir = Path("app/learning/topic_data")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = "".join(c if c.isalnum() else "_" for c in subject.lower())
+    cache_file = cache_dir / f"explore_{safe_name}.json"
+
+    if cache_file.exists():
+        try:
+            with open(cache_file, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+
+    if not groq_client:
+        raise HTTPException(status_code=503, detail="LLM service unavailable")
+
+    prompt = f"""You are an expert educator and curriculum designer. A student wants to explore and understand the subject: "{subject}".
+
+Generate a comprehensive, engaging overview. You MUST return ONLY a valid JSON object (no markdown, no comments) matching the exact structure below:
+
+{{
+  "subject": "{subject}",
+  "description": "A 2-3 sentence engaging overview of what this subject is about and why it matters.",
+  "key_concepts": [
+    {{
+      "name": "Concept Name",
+      "description": "1-sentence explanation of this core concept",
+      "icon_hint": "one of: atom, brain, code, flask, globe, chart, layers, zap, book, puzzle"
+    }}
+  ],
+  "subtopics": [
+    {{
+      "name": "Subtopic Name",
+      "description": "1-sentence description",
+      "why_important": "1-sentence on why this matters",
+      "bloom_level": 1,
+      "prerequisites": []
+    }}
+  ],
+  "real_world_applications": [
+    {{
+      "title": "Application Title",
+      "description": "1-2 sentence description of the real-world use case"
+    }}
+  ],
+  "focus_areas": [
+    {{
+      "name": "Focus Area Name",
+      "description": "What this learning path covers",
+      "icon_hint": "one of: book, brain, target, trophy, code, flask"
+    }}
+  ]
+}}
+
+Rules:
+- Generate 4-6 key_concepts
+- Generate 6-10 subtopics ordered from beginner to advanced
+- bloom_level is an integer 1-6 (remember, understand, apply, analyze, evaluate, create)
+- Generate 3-4 real_world_applications
+- Generate 3-5 focus_areas like: "Theory Deep-Dive", "Exam Preparation", "Hands-On Practice", "Problem Solving", "Research & Beyond"
+"""
+
+    try:
+        response = await groq_client.chat.completions.create(
+            messages=[{"role": "user", "content": prompt}],
+            model=GROQ_MODEL,
+            temperature=0.4,
+            response_format={"type": "json_object"}
+        )
+        data = json.loads(response.choices[0].message.content)
+
+        # Cache for future use
+        with open(cache_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+
+        return data
+    except Exception as e:
+        log.error("Failed to generate subject exploration for '%s': %s", subject, e)
+        raise HTTPException(status_code=500, detail=f"Failed to generate exploration: {str(e)}")
+
+
 @app.post("/quiz/generate")
 async def generate_quiz(request: Request, db: Session = Depends(get_db)):
     from app.learning.adaptive_quiz import generate_adaptive_question, AdaptiveQuizContext
@@ -293,101 +373,84 @@ from fsrs import Card as FSRSCard, State
 
 @app.get("/flashcards/due")
 async def get_due_flashcards(filename: str | None = None, db: Session = Depends(get_db)):
-    student = db.query(Student).first()
-    if not student:
-        return {"cards": []}
-    
-    now = datetime.now(timezone.utc)
-    query = db.query(Flashcard).filter(
-        Flashcard.student_id == student.id,
-        Flashcard.due_date <= now
-    )
-    if filename:
-        query = query.filter(Flashcard.source_file == filename)
+    try:
+        student = db.query(Student).first()
+        if not student:
+            return {"cards": []}
         
-    due_cards = query.limit(20).all()
-    
-    cards_out = []
-    for c in due_cards:
-        cards_out.append({
-            "id": c.id,
-            "front": c.front,
-            "back": c.back,
-            "topic_id": c.topic_id,
-            "due": c.due_date.isoformat() if c.due_date else None,
-            "reps": c.reps,
-            "state": c.state
-        })
-    return {"cards": cards_out}
+        now = datetime.now(timezone.utc)
+        query = db.query(Flashcard).filter(
+            Flashcard.student_id == student.id,
+            Flashcard.due_date <= now
+        )
+        if filename:
+            query = query.filter(Flashcard.source_file == filename)
+            
+        due_cards = query.limit(20).all()
+        
+        cards_out = []
+        for c in due_cards:
+            cards_out.append({
+                "id": c.id,
+                "front": c.front,
+                "back": c.back,
+                "topic_id": getattr(c, "topic_id", None),
+                "due": c.due_date.isoformat() if c.due_date else None,
+                "reps": c.reps,
+                "state": c.state
+            })
+        return {"cards": cards_out}
+    except Exception as e:
+        log.error("Error fetching due flashcards: %s", e, exc_info=True)
+        return {"cards": []}
 
 @app.post("/flashcards/generate")
-async def generate_file_flashcards(filename: str, db: Session = Depends(get_db)):
-    from app.learning.flashcard_engine import generate_flashcards_from_text, initialize_fsrs_card
-    from app.rag import vector_store
+async def generate_file_flashcards(filename: str, count: int = 5, question_type: str = "short", db: Session = Depends(get_db)):
+    FREE_LIMIT = 5
+    if count > FREE_LIMIT:
+        return {"status": "upgrade_required", "message": f"Free tier supports up to {FREE_LIMIT} cards per generation. Upgrade to CereBro Pro!", "limit": FREE_LIMIT}
+    
+    count = max(1, min(count, FREE_LIMIT))
+    if question_type not in ("short", "long", "tricky"):
+        question_type = "short"
     
     student = db.query(Student).first()
     if not student:
         return {"status": "error", "message": "No student profile found"}
         
-    log.info("Generating flashcards for document: %s", filename)
+    log.info("Queueing flashcard task for document: %s", filename)
+    from app.backend.tasks.flashcard_tasks import generate_flashcards_task
     
-    results = vector_store._col.get(where={"source": filename})
-    if not results or not results["documents"]:
-        log.warning("Flashcard generation failed: Document '%s' not found in vector store.", filename)
-        raise HTTPException(status_code=404, detail=f"Document '{filename}' not found in vector store")
-        
-    # Take a sample of the document to avoid LLM token limits
-    # Spread the sample across the document if it's long
-    docs = results["documents"]
-    num_chunks = len(docs)
-    
-    if num_chunks <= 10:
-        sample_chunks = docs
-    else:
-        # Sample first 2, last 2, and 6 from the middle
-        step = num_chunks // 6
-        sample_chunks = docs[:2] + docs[2:-2:step] + docs[-2:]
-        
-    sample_text = "\n\n".join(sample_chunks)
-    log.info("Extracted %d sample chunks (%d chars) for LLM", len(sample_chunks), len(sample_text))
-    
-    topic_name = f"Key Concepts in {filename}"
-    
+    # Dispatch background job
+    task = generate_flashcards_task.delay(filename, count, question_type)
+    return {"status": "processing", "task_id": task.id}
+
+@app.get("/tasks/status/{task_id}")
+async def get_task_status(task_id: str):
+    """Common endpoint to poll the status of any Celery task by ID."""
     try:
-        cards_data = await generate_flashcards_from_text(sample_text, topic_name)
-    except Exception as e:
-        log.error("Flashcard LLM call failed: %s", e)
-        raise HTTPException(status_code=500, detail=str(e))
+        from celery.result import AsyncResult
+        from app.backend.celery_app import celery_app
         
-    if not cards_data:
-        log.warning("No flashcards returned from LLM for document: %s", filename)
-        raise HTTPException(status_code=422, detail="The AI could not extract any meaningful flashcards from this document chunk.")
+        result = AsyncResult(task_id, app=celery_app)
         
-    try:
-        new_cards = []
-        for card in cards_data:
-            fsrs_card = initialize_fsrs_card()
-            new_card = Flashcard(
-                student_id=student.id,
-                source_file=filename,
-                front=card.front,
-                back=card.back,
-                state=fsrs_card.state.value,
-                difficulty=fsrs_card.difficulty or 0.0,
-                stability=fsrs_card.stability or 0.0,
-                due_date=fsrs_card.due,
-                last_review=fsrs_card.last_review
-            )
-            db.add(new_card)
-            new_cards.append(new_card)
+        state = result.state
+        details = result.info
+        
+        response = {
+            "task_id": task_id,
+            "status": state
+        }
+        
+        if state == "SUCCESS":
+            response["result"] = details
+        elif state == "FAILURE":
+            response["result"] = str(details)
             
-        db.commit()
-        log.info("Successfully saved %d new flashcards for '%s'", len(new_cards), filename)
-        return {"status": "success", "generated_count": len(new_cards)}
+        return response
     except Exception as e:
-        db.rollback()
-        log.error("Failed to commit flashcards to DB: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+        log.error("Failed to retrieve task status: %s", e)
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/flashcards/review")
 async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_db)):

@@ -2,8 +2,7 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Define the database URL (SQLite for local MVP by default)
-DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./cerebro.db")
+from app.config import DATABASE_URL
 
 # Create the SQLAlchemy engine
 # connect_args={"check_same_thread": False} is needed for SQLite in FastAPI

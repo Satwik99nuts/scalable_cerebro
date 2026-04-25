@@ -19,10 +19,20 @@ def _tokenize(text: str) -> list[str]:
 
 class VectorStore:
     def __init__(self, load_existing: bool = True):
-        self._client = chromadb.PersistentClient(
-            path=CHROMA_PATH,
-            settings=Settings(anonymized_telemetry=False),
-        )
+        chroma_host = os.getenv("CHROMA_HOST")
+        if chroma_host:
+            chroma_port = os.getenv("CHROMA_PORT", "8000")
+            self._client = chromadb.HttpClient(
+                host=chroma_host,
+                port=chroma_port,
+                settings=Settings(anonymized_telemetry=False)
+            )
+            log.info("Connected to remote ChromaDB at %s:%s", chroma_host, chroma_port)
+        else:
+            self._client = chromadb.PersistentClient(
+                path=CHROMA_PATH,
+                settings=Settings(anonymized_telemetry=False),
+            )
         self._col = self._client.get_or_create_collection(
             name=CHROMA_COLLECTION,
             metadata={"hnsw:space": "cosine"},

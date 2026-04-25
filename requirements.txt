@@ -1,11 +1,15 @@
 fastapi
 uvicorn[standard]
-groq
+celery[redis]
+supabase
+razorpay
+litellm
 python-multipart
 websockets
 flashrank
 fsrs
 sqlalchemy
+psycopg2-binary
 alembic
 python-dotenv
 chromadb
@@ -20,3 +24,5 @@ aiohttp
 pytest
 pytest-asyncio
 httpx
+langgraph
+langchain-core

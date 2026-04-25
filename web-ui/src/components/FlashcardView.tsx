@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RotateCcw, ChevronRight, Inbox, Sparkles } from "lucide-react";
+import { RotateCcw, Inbox, Sparkles, Crown, X, Zap, Brain, HelpCircle } from "lucide-react";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface FlashcardData {
   id: number;
@@ -14,11 +15,19 @@ interface FlashcardData {
   state: number;
 }
 
+const FREE_LIMIT = 5;
+
 const RATINGS = [
   { key: "again", label: "Again", color: "bg-red-500/15 text-red-300 border-red-500/25 hover:bg-red-500/25" },
   { key: "hard", label: "Hard", color: "bg-amber-500/15 text-amber-300 border-amber-500/25 hover:bg-amber-500/25" },
   { key: "good", label: "Good", color: "bg-sage/15 text-sage border-sage/25 hover:bg-sage/25" },
   { key: "easy", label: "Easy", color: "bg-amber-glow/15 text-amber-glow border-amber-glow/25 hover:bg-amber-glow/25" },
+];
+
+const QUESTION_TYPES = [
+  { key: "short", label: "Short", icon: Zap, desc: "Quick recall facts" },
+  { key: "long", label: "Detailed", icon: Brain, desc: "In-depth explanations" },
+  { key: "tricky", label: "Tricky", icon: HelpCircle, desc: "Thought-provoking" },
 ];
 
 export default function FlashcardView() {
@@ -31,24 +40,23 @@ export default function FlashcardView() {
   const [selectedDoc, setSelectedDoc] = useState<string>("");
   const [generating, setGenerating] = useState(false);
 
+  // Generation options
+  const [cardCount, setCardCount] = useState(5);
+  const [questionType, setQuestionType] = useState("short");
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/documents")
-      .then((res) => res.json())
-      .then((data) => setDocuments(data.documents || []))
+    safeFetch<{ documents: string[] }>(`${API_BASE}/documents`)
+      .then((data) => setDocuments(data?.documents || []))
       .catch((err) => console.error("Failed to fetch documents:", err));
   }, []);
 
-  useEffect(() => {
-    fetchDueCards();
-  }, [selectedDoc]);
-
-  const fetchDueCards = async () => {
+  const fetchDueCards = useCallback(async () => {
     setLoading(true);
     try {
-      const url = selectedDoc ? `http://127.0.0.1:8000/flashcards/due?filename=${encodeURIComponent(selectedDoc)}` : "http://127.0.0.1:8000/flashcards/due";
-      const res = await fetch(url);
-      const data = await res.json();
-      setCards(data.cards || []);
+      const url = selectedDoc ? `${API_BASE}/flashcards/due?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/flashcards/due`;
+      const data = await safeFetch<{ cards: FlashcardData[] }>(url);
+      setCards(data?.cards || []);
       setCurrentIndex(0);
       setIsFlipped(false);
     } catch (err) {
@@ -56,25 +64,72 @@ export default function FlashcardView() {
     } finally {
       setLoading(false);
     }
+  }, [selectedDoc]);
+
+  useEffect(() => {
+    fetchDueCards();
+  }, [fetchDueCards]);
+
+  const handleCountChange = (value: number) => {
+    if (value > FREE_LIMIT) {
+      setShowUpgradeModal(true);
+      return;
+    }
+    setCardCount(Math.max(1, Math.min(value, FREE_LIMIT)));
   };
 
   const handleGenerate = async () => {
     if (!selectedDoc) return;
+    if (cardCount > FREE_LIMIT) {
+      setShowUpgradeModal(true);
+      return;
+    }
+
     setGenerating(true);
     try {
-      const res = await fetch(`http://127.0.0.1:8000/flashcards/generate?filename=${encodeURIComponent(selectedDoc)}`, {
+      const url = `${API_BASE}/flashcards/generate?filename=${encodeURIComponent(selectedDoc)}&count=${cardCount}&question_type=${questionType}`;
+      const res = await fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({})
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
       });
       if (res.ok) {
-        await fetchDueCards();
+        const data = await res.json();
+        if (data.status === "upgrade_required") {
+          setShowUpgradeModal(true);
+          setGenerating(false);
+        } else if (data.status === "processing" && data.task_id) {
+          const pollStatus = async () => {
+            try {
+              const statusRes = await fetch(`${API_BASE}/tasks/status/${data.task_id}`);
+              if (statusRes.ok) {
+                const statusData = await statusRes.json();
+                if (statusData.status === "SUCCESS") {
+                  await fetchDueCards();
+                  setGenerating(false);
+                } else if (statusData.status === "FAILURE") {
+                  console.error("Background task failed:", statusData.result);
+                  setGenerating(false);
+                } else {
+                  // Keep polling
+                  setTimeout(pollStatus, 1000);
+                }
+              }
+            } catch (err) {
+              console.error("Polling error:", err);
+              setGenerating(false);
+            }
+          };
+          pollStatus();
+        } else {
+          await fetchDueCards();
+          setGenerating(false);
+        }
+      } else {
+        setGenerating(false);
       }
     } catch (err) {
       console.error("Failed to generate cards:", err);
-    } finally {
       setGenerating(false);
     }
   };
@@ -85,19 +140,17 @@ export default function FlashcardView() {
 
     setReviewingId(card.id);
     try {
-      await fetch("http://127.0.0.1:8000/flashcards/review", {
+      await fetch(`${API_BASE}/flashcards/review`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: card.id, rating }),
       });
 
-      // Move to next card
       setIsFlipped(false);
       setTimeout(() => {
         if (currentIndex + 1 < cards.length) {
           setCurrentIndex(currentIndex + 1);
         } else {
-          // All done — remove reviewed cards
           setCards([]);
         }
       }, 300);
@@ -162,27 +215,104 @@ export default function FlashcardView() {
         </div>
 
         {!currentCard ? (
-          /* Empty State */
+          /* Empty State → Generation Panel */
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center justify-center py-24 text-center"
+            className="flex flex-col items-center justify-center py-12 text-center"
           >
             <div className="w-20 h-20 rounded-full bg-warm-100 border border-warm-border flex items-center justify-center mb-6">
               <Inbox className="w-10 h-10 text-foreground/15" />
             </div>
             <h3 className="text-2xl font-semibold text-foreground/60 mb-2">All caught up!</h3>
-            <p className="text-foreground/35 max-w-sm mb-6">
-              No flashcards are due right now. Study more topics or wait for your next review session.
+            <p className="text-foreground/35 max-w-sm mb-8">
+              No flashcards are due right now. Generate new cards from your documents below.
             </p>
+
             {selectedDoc && (
-              <button
-                onClick={handleGenerate}
-                disabled={generating}
-                className="px-6 py-3 rounded-full bg-amber-glow text-study-900 font-semibold hover:bg-amber-bright transition-colors disabled:opacity-50 flex items-center gap-2"
-              >
-                {generating ? <><div className="w-4 h-4 border-2 border-study-900 border-t-transparent rounded-full animate-spin" /> Generating Cards...</> : <><Sparkles className="w-5 h-5" /> Generate from Document</>}
-              </button>
+              <div className="w-full max-w-md space-y-6">
+                {/* Question Type Selector */}
+                <div>
+                  <p className="text-xs text-foreground/40 uppercase tracking-widest mb-3 font-semibold">Question Style</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {QUESTION_TYPES.map((qt) => {
+                      const Icon = qt.icon;
+                      const isActive = questionType === qt.key;
+                      return (
+                        <button
+                          key={qt.key}
+                          onClick={() => setQuestionType(qt.key)}
+                          className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border transition-all duration-200 ${
+                            isActive
+                              ? "bg-amber-glow/10 border-amber-glow/40 shadow-[0_0_15px_rgba(217,166,55,0.1)]"
+                              : "bg-warm-100 border-warm-border hover:bg-warm-200 hover:border-amber-glow/15"
+                          }`}
+                        >
+                          <Icon className={`w-5 h-5 ${isActive ? "text-amber-glow" : "text-foreground/30"}`} />
+                          <span className={`text-sm font-medium ${isActive ? "text-amber-glow" : "text-foreground/50"}`}>
+                            {qt.label}
+                          </span>
+                          <span className="text-[10px] text-foreground/25">{qt.desc}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Card Count Selector */}
+                <div>
+                  <p className="text-xs text-foreground/40 uppercase tracking-widest mb-3 font-semibold">Number of Cards</p>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="range"
+                      min={1}
+                      max={15}
+                      value={cardCount}
+                      onChange={(e) => handleCountChange(Number(e.target.value))}
+                      className="flex-1 h-2 rounded-full appearance-none cursor-pointer accent-amber-500"
+                      style={{
+                        background: `linear-gradient(to right, #d9a637 0%, #d9a637 ${((Math.min(cardCount, FREE_LIMIT)) / 15) * 100}%, ${cardCount > FREE_LIMIT ? '#ef4444' : '#2a2418'} ${((Math.min(cardCount, FREE_LIMIT)) / 15) * 100}%, #2a2418 100%)`,
+                      }}
+                    />
+                    <div className="relative">
+                      <input
+                        type="number"
+                        min={1}
+                        max={99}
+                        value={cardCount}
+                        onChange={(e) => handleCountChange(Number(e.target.value) || 1)}
+                        className="w-16 h-10 rounded-xl bg-warm-100 border border-warm-border text-center text-lg font-bold focus:outline-none focus:border-amber-glow/50"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-between mt-2 text-[10px] text-foreground/25">
+                    <span>1</span>
+                    <span className="flex items-center gap-1">
+                      <Crown className="w-3 h-3 text-amber-glow/40" />
+                      Free limit: {FREE_LIMIT}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Generate Button */}
+                <button
+                  onClick={handleGenerate}
+                  disabled={generating}
+                  className="w-full px-6 py-3.5 rounded-2xl bg-amber-glow text-study-900 font-bold hover:bg-amber-bright transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-amber-glow/20"
+                >
+                  {generating ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-study-900 border-t-transparent rounded-full animate-spin" />
+                      Generating {cardCount} Cards...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5" />
+                      Generate {cardCount} {QUESTION_TYPES.find(q => q.key === questionType)?.label} Cards
+                    </>
+                  )}
+                </button>
+              </div>
             )}
           </motion.div>
         ) : (
@@ -259,6 +389,74 @@ export default function FlashcardView() {
           </>
         )}
       </motion.div>
+
+      {/* Upgrade Modal */}
+      <AnimatePresence>
+        {showUpgradeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+            onClick={() => setShowUpgradeModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 25 }}
+              className="bg-warm-200 border border-warm-border-strong rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setShowUpgradeModal(false)}
+                className="absolute top-4 right-4 p-1 rounded-lg hover:bg-warm-300 transition-colors"
+              >
+                <X className="w-5 h-5 text-foreground/40" />
+              </button>
+
+              <div className="flex flex-col items-center text-center">
+                <div className="w-16 h-16 rounded-2xl bg-amber-glow/15 border border-amber-glow/30 flex items-center justify-center mb-5">
+                  <Crown className="w-8 h-8 text-amber-glow" />
+                </div>
+                <h3 className="text-2xl font-bold mb-2">Upgrade to <span className="text-gradient">CereBro Pro</span></h3>
+                <p className="text-foreground/40 text-sm mb-6">
+                  Free tier supports up to {FREE_LIMIT} cards per generation. Unlock unlimited flashcards, priority AI, and advanced analytics.
+                </p>
+                <div className="w-full space-y-3 mb-6">
+                  <div className="flex items-center gap-3 text-left text-sm text-foreground/60">
+                    <Sparkles className="w-4 h-4 text-amber-glow shrink-0" />
+                    <span>Unlimited flashcard generation</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-left text-sm text-foreground/60">
+                    <Zap className="w-4 h-4 text-amber-glow shrink-0" />
+                    <span>Priority AI processing</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-left text-sm text-foreground/60">
+                    <Brain className="w-4 h-4 text-amber-glow shrink-0" />
+                    <span>Advanced spaced repetition analytics</span>
+                  </div>
+                </div>
+                <button
+                  className="w-full py-3 rounded-2xl bg-amber-glow text-study-900 font-bold hover:bg-amber-bright transition-all shadow-lg shadow-amber-glow/20"
+                  onClick={() => setShowUpgradeModal(false)}
+                >
+                  Coming Soon — Stay Tuned! 🚀
+                </button>
+                <button
+                  onClick={() => {
+                    setCardCount(FREE_LIMIT);
+                    setShowUpgradeModal(false);
+                  }}
+                  className="mt-3 text-xs text-foreground/30 hover:text-foreground/50 transition-colors"
+                >
+                  Continue with {FREE_LIMIT} cards instead
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

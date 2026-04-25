@@ -56,8 +56,21 @@ def save_session(session_id: str, title: str, messages: List[Message], attached_
         "messages":   [{"role": m.role, "content": m.content} for m in messages],
     }
     try:
+        json_data = json.dumps(data, indent=2, ensure_ascii=False)
+        from app.config import SUPABASE_URL
+        if SUPABASE_URL:
+            from app.backend.storage import supabase
+            if supabase:
+                supabase.storage.from_("cerebro-docs").upload(
+                    path=f"chat_sessions/{session_id}.json",
+                    file=json_data.encode("utf-8"),
+                    file_options={"cache-control": "3600", "upsert": "true"}
+                )
+                log.info("Saved session %s to Supabase cloud.", session_id)
+        
+        # Always save locally as fallback/cache
         with open(session_path(session_id), "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.write(json_data)
     except Exception as e:
         log.error("Failed to save session %s: %s", session_id, e)
 

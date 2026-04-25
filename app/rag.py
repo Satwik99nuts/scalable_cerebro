@@ -1,14 +1,36 @@
 import time
 import hashlib
 from collections import OrderedDict
-from app.vectorstore.store import VectorStore
-from flashrank import Ranker, RerankRequest
+from flashrank import RerankRequest
 from app.logger import get_logger
 
 log = get_logger("rag")
 
-vector_store = VectorStore(load_existing=True)
-ranker = Ranker(model_name="ms-marco-TinyBERT-L-2-v2")
+_vector_store = None
+_ranker = None
+
+def _get_vector_store():
+    global _vector_store
+    if _vector_store is None:
+        from app.vectorstore.store import VectorStore
+        log.info("Loading VectorStore lazily...")
+        _vector_store = VectorStore(load_existing=True)
+    return _vector_store
+
+def _get_ranker():
+    global _ranker
+    if _ranker is None:
+        from flashrank import Ranker
+        log.info("Loading FlashRank Ranker lazily...")
+        _ranker = Ranker(model_name="ms-marco-TinyBERT-L-2-v2")
+    return _ranker
+
+def __getattr__(name):
+    if name == "vector_store":
+        return _get_vector_store()
+    if name == "ranker":
+        return _get_ranker()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 # ── LRU Cache for RAG retrieval ──────────────────────────────────────────────
@@ -28,7 +50,7 @@ class _RAGCache:
 
     def get(self, query: str, source_filter: list[str] | None) -> list | None:
         # Invalidate entire cache if document count changed
-        current_count = vector_store.count()
+        current_count = _get_vector_store().count()
         if current_count != self._last_doc_count:
             self._cache.clear()
             self._last_doc_count = current_count
@@ -52,7 +74,7 @@ class _RAGCache:
         key = self._make_key(query, source_filter)
         self._cache[key] = (time.time(), results)
         self._cache.move_to_end(key)
-        self._last_doc_count = vector_store.count()
+        self._last_doc_count = _get_vector_store().count()
 
         # Evict oldest if over limit
         while len(self._cache) > self._max_size:
@@ -89,7 +111,7 @@ def retrieve_context(
             where_clause = {"source": {"$in": source_filter}}
 
     # 1. Hybrid search: vector + BM25 with Reciprocal Rank Fusion
-    results = vector_store.hybrid_search(
+    results = _get_vector_store().hybrid_search(
         query, top_k=top_k, where=where_clause,
     )
 
@@ -102,7 +124,7 @@ def retrieve_context(
         target_sources = source_filter or []
 
         if not target_sources:
-            for src in vector_store.list_sources():
+            for src in _get_vector_store().list_sources():
                 src_clean = src.lower().replace(".pdf", "").replace("_", " ")
                 if src_clean in query_lower.replace("_", " ") or src.lower() in query_lower:
                     needs_fallback = True
@@ -114,7 +136,7 @@ def retrieve_context(
             fallback_where = None
             if target_sources:
                 fallback_where = {"source": target_sources[0]} if len(target_sources) == 1 else {"source": {"$in": target_sources}}
-            results = vector_store.search(
+            results = _get_vector_store().search(
                 query, top_k=rerank_top_k, max_distance=1.0, where=fallback_where,
             )
 
@@ -138,7 +160,7 @@ def retrieve_context(
     # 4. Rerank
     try:
         rerankrequest = RerankRequest(query=query, passages=passages)
-        reranked_results = ranker.rerank(rerankrequest)
+        reranked_results = _get_ranker().rerank(rerankrequest)
 
         final_results = []
         rerank_scores = []

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Users, BookCheck, TrendingUp, Clock, ShieldCheck, AlertTriangle } from "lucide-react";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface ParentData {
   summary: string;
@@ -26,14 +27,12 @@ export default function ParentView() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [parentRes, profileRes] = await Promise.all([
-          fetch("http://127.0.0.1:8000/dashboard/parent"),
-          fetch("http://127.0.0.1:8000/student/profile"),
+        const [parentData, profileData] = await Promise.all([
+          safeFetch<ParentData>(`${API_BASE}/dashboard/parent`),
+          safeFetch<StudentProfile>(`${API_BASE}/student/profile`),
         ]);
-        const parentData = await parentRes.json();
-        const profileData = await profileRes.json();
-        setData(parentData);
-        setProfile(profileData);
+        if (parentData) setData(parentData);
+        if (profileData) setProfile(profileData);
       } catch (err) {
         console.error("Failed to fetch parent data:", err);
       } finally {

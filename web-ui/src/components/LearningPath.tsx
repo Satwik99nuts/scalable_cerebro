@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { MapPin, CheckCircle2, Circle, Lock, ChevronRight, BookOpen, Loader2, MessageSquareShare } from "lucide-react";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface PathTopic {
   name: string;
@@ -58,9 +59,8 @@ export default function LearningPath({ onTopicSelect }: LearningPathProps) {
   const [selectedDoc, setSelectedDoc] = useState<string>("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/documents")
-      .then((res) => res.json())
-      .then((data) => setDocuments(data.documents || []))
+    safeFetch<{ documents: string[] }>(`${API_BASE}/documents`)
+      .then((data) => setDocuments(data?.documents || []))
       .catch((err) => console.error("Failed to fetch documents:", err));
   }, []);
 
@@ -68,10 +68,9 @@ export default function LearningPath({ onTopicSelect }: LearningPathProps) {
     const fetchPath = async () => {
       setLoading(true);
       try {
-        const url = selectedDoc ? `http://127.0.0.1:8000/learning-path?filename=${encodeURIComponent(selectedDoc)}` : "http://127.0.0.1:8000/learning-path";
-        const res = await fetch(url);
-        const d = await res.json();
-        setData(d);
+        const url = selectedDoc ? `${API_BASE}/learning-path?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/learning-path`;
+        const d = await safeFetch<PathData>(url);
+        if (d) setData(d);
       } catch (err) {
         console.error("Failed to fetch learning path:", err);
       } finally {

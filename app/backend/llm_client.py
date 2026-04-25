@@ -5,12 +5,13 @@ All inference goes through the Groq API (cloud). No Ollama dependency.
 
 import json
 import datetime
-from groq import AsyncGroq
+import os
 
+from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_API_KEY, GROQ_MODEL
 from app.logger import get_logger
 from app.prompts.loader import load_prompt
-from app.rag import retrieve_context
+
 from app.tools.query_rewriter import rewrite_query
 
 log = get_logger("backend.llm")
@@ -55,8 +56,8 @@ def _build_system_prompt() -> str:
     return _cached_system_prompt
 
 
-# ── Groq client (singleton) ───────────────────────────────────────────────────
-groq_client = AsyncGroq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
+# ── LiteLLM Router Config ───────────────────────────────────────────────────
+_has_api_key = bool(GROQ_API_KEY)
 
 
 async def process_chat(
@@ -77,7 +78,7 @@ async def process_chat(
     Returns:
         (full_response_text, unique_citations)
     """
-    if not groq_client:
+    if not _has_api_key:
         error_msg = (
             "⚠️ **No Groq API key configured.**\n\n"
             "Please add `GROQ_API_KEY=gsk_...` to your `.env` file and restart the backend.\n"
@@ -118,14 +119,16 @@ async def process_chat(
     messages.append({"role": "user", "content": user_content})
     messages.append({"role": "system", "content": "FINAL REMINDER: If the user's question asks for information not found in the textbook context or is completely off-topic (e.g., 'What is the capital of France?'), you MUST reply EXACTLY with: 'I can only answer questions related to your study materials.' Do NOT provide any other information, hints, or Socratic guidance."})
 
-    # ── Stream from Groq ──────────────────────────────────────────────────────
+    # ── Stream from Gateway ───────────────────────────────────────────────────
     full_response = ""
     try:
-        stream = await groq_client.chat.completions.create(
+        model_name = GROQ_MODEL if GROQ_MODEL.startswith("groq/") else f"groq/{GROQ_MODEL}"
+        
+        stream = await gateway_acompletion(
             messages=messages,
-            model=GROQ_MODEL,
+            model=model_name,
             stream=True,
-            temperature=0.7,
+            temperature=0.7
         )
 
         first_chunk = True
@@ -135,7 +138,7 @@ async def process_chat(
                 full_response += content
                 payload: dict = {"type": "token", "content": content}
                 if first_chunk:
-                    payload["model"] = f"Groq • {GROQ_MODEL}"
+                    payload["model"] = f"LiteLLM Gateway • {model_name.replace('groq/', '')}"
                     first_chunk = False
                 await send_chunk_fn(json.dumps(payload))
 

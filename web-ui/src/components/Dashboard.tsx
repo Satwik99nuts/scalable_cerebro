@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, Clock, Flame, BookOpen, Award, BarChart3 } from "lucide-react";
+import { API_BASE, safeFetch } from "@/lib/api";
 
 interface ProgressData {
   mastery: Record<string, number>;
@@ -32,9 +33,8 @@ export default function Dashboard() {
   const [selectedDoc, setSelectedDoc] = useState<string>("");
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/documents")
-      .then((res) => res.json())
-      .then((data) => setDocuments(data.documents || []))
+    safeFetch<{ documents: string[] }>(`${API_BASE}/documents`)
+      .then((data) => setDocuments(data?.documents || []))
       .catch((err) => console.error("Failed to fetch documents:", err));
   }, []);
 
@@ -42,10 +42,9 @@ export default function Dashboard() {
     const fetchProgress = async () => {
       try {
         setLoading(true);
-        const url = selectedDoc ? `http://127.0.0.1:8000/dashboard/progress?filename=${encodeURIComponent(selectedDoc)}` : "http://127.0.0.1:8000/dashboard/progress";
-        const res = await fetch(url);
-        const data = await res.json();
-        setProgress(data);
+        const url = selectedDoc ? `${API_BASE}/dashboard/progress?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/dashboard/progress`;
+        const data = await safeFetch<ProgressData>(url);
+        if (data) setProgress(data);
       } catch (err) {
         console.error("Failed to fetch dashboard:", err);
       } finally {

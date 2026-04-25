@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from "react";
 import Sidebar from "@/components/Sidebar";
 import Hero from "@/components/Hero";
-import ChatArea, { Message } from "@/components/ChatArea";
+import ChatArea from "@/components/ChatArea";
 import InputBar from "@/components/InputBar";
 import HistoryModal from "@/components/HistoryModal";
 import Dashboard from "@/components/Dashboard";
@@ -11,7 +11,9 @@ import FlashcardView from "@/components/FlashcardView";
 import DiagnosticQuiz from "@/components/DiagnosticQuiz";
 import LearningPath from "@/components/LearningPath";
 import ParentView from "@/components/ParentView";
+import SubjectExplorer from "@/components/SubjectExplorer";
 import { useChatWebSocket } from "@/hooks/useChatWebSocket";
+import { API_BASE } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Home() {
@@ -19,6 +21,7 @@ export default function Home() {
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [currentView, setCurrentView] = useState("chat");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [exploringSubject, setExploringSubject] = useState("");
 
   useEffect(() => {
     if (sessionId) setRefreshTrigger(prev => prev + 1);
@@ -34,7 +37,7 @@ export default function Home() {
       formData.append("files", files[i]);
     }
     try {
-      const res = await fetch("http://127.0.0.1:8000/upload", { method: "POST", body: formData });
+      const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: formData });
       if (res.ok) {
         const data = await res.json();
         const uploadedNames = data.files || [];
@@ -43,8 +46,6 @@ export default function Home() {
             toggleDocument(name);
           }
         });
-        // We do not alert here to keep the UI smooth, 
-        // they will see it attached in the input bar!
       } else {
         alert("Upload failed.");
       }
@@ -67,6 +68,12 @@ export default function Home() {
     a.click();
     URL.revokeObjectURL(url);
   }, [messages]);
+
+  // Called from Hero when subject search is submitted
+  const handleExploreSubject = useCallback((subject: string) => {
+    setExploringSubject(subject);
+    setCurrentView("subject-explore");
+  }, []);
 
   const renderView = () => {
     switch (currentView) {
@@ -93,7 +100,7 @@ export default function Home() {
                 }
                 
                 // Track backend progress
-                fetch(`http://127.0.0.1:8000/dashboard/mastery/increment?topic_id=${encodeURIComponent(topic)}`, { method: "POST" })
+                fetch(`${API_BASE}/dashboard/mastery/increment?topic_id=${encodeURIComponent(topic)}`, { method: "POST" })
                   .catch(e => console.error("Failed to increment mastery", e));
                   
                 setTimeout(() => handleSend(`Teach me about: ${topic}.`), 100);
@@ -113,6 +120,29 @@ export default function Home() {
             <ParentView />
           </motion.div>
         );
+      case "subject-explore":
+        return (
+          <motion.div 
+            key="subject-explore" 
+            initial={{ opacity: 0, scale: 0.98 }} 
+            animate={{ opacity: 1, scale: 1 }} 
+            exit={{ opacity: 0, scale: 0.95 }} 
+            transition={{ duration: 0.4 }}
+            className="flex-1 w-full h-full"
+          >
+            <SubjectExplorer
+              subject={exploringSubject}
+              onBack={() => { clearChat(); setCurrentView("chat"); }}
+              onStartLearning={(subject, focus) => {
+                setCurrentView("chat");
+                setTimeout(() => {
+                  handleSend(`I want to study ${subject} with a focus on "${focus}". Give me a comprehensive introduction and guide me through the key concepts step by step.`);
+                }, 100);
+              }}
+              onStartQuiz={() => setCurrentView("quiz")}
+            />
+          </motion.div>
+        );
       case "chat":
       default:
         if (messages.length === 0) {
@@ -125,14 +155,16 @@ export default function Home() {
               transition={{ duration: 0.4 }}
               className="flex-1 flex flex-col w-full h-full overflow-y-auto"
             >
-              <Hero onSelectPrompt={(prompt) => {
-                const p = prompt.toLowerCase();
-                if (p.includes("quiz")) setCurrentView("quiz");
-                else if (p.includes("flashcard")) setCurrentView("flashcards");
-                else if (p.includes("learning") || p.includes("roadmap")) setCurrentView("learning-path");
-                else handleSend(prompt);
-              }} 
-              onFileUpload={handleFileUpload}
+              <Hero 
+                onSelectPrompt={(prompt) => {
+                  const p = prompt.toLowerCase();
+                  if (p.includes("quiz")) setCurrentView("quiz");
+                  else if (p.includes("flashcard")) setCurrentView("flashcards");
+                  else if (p.includes("learning") || p.includes("roadmap")) setCurrentView("learning-path");
+                  else handleSend(prompt);
+                }} 
+                onFileUpload={handleFileUpload}
+                onExploreSubject={handleExploreSubject}
               />
             </motion.div>
           );
@@ -162,7 +194,15 @@ export default function Home() {
         onSelectDocument={toggleDocument} 
         onSelectSession={(id) => { loadSession(id); setCurrentView("chat"); }}
         currentView={currentView}
-        onSelectView={setCurrentView}
+        onSelectView={(view) => {
+          if (view === "subject-explore" && !exploringSubject) {
+            // If no subject set yet, go back to chat/hero for them to enter one
+            setCurrentView("chat");
+            clearChat();
+          } else {
+            setCurrentView(view);
+          }
+        }}
         refreshTrigger={refreshTrigger}
       />
       
