@@ -6,8 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "postinstall": "node -e \"const fs=require('fs'),p=require('path'),s=p.join('node_modules','lightningcss-win32-x64-msvc','lightningcss.win32-x64-msvc.node'),d=p.join('node_modules','lightningcss','lightningcss.win32-x64-msvc.node');if(fs.existsSync(s)&&!fs.existsSync(d)){fs.copyFileSync(s,d);console.log('Copied lightningcss native binary')}else{console.log('lightningcss binary already in place or source missing')}\""
+    "lint": "eslint"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.0.0",
@@ -16,7 +15,6 @@
     "clsx": "^2.1.1",
     "framer-motion": "^12.38.0",
     "lightningcss": "^1.32.0",
-    "lightningcss-win32-x64-msvc": "^1.32.0",
     "lucide-react": "^0.577.0",
     "next": "16.1.6",
     "radix-ui": "^1.4.3",
