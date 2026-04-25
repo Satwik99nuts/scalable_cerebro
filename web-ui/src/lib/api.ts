@@ -12,7 +12,8 @@
 export const API_BASE = "/api";
 
 /** WebSocket base — direct to backend (must be cross-origin). */
-export const WS_BASE = "ws://127.0.0.1:8000";
+const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://127.0.0.1:8000";
+export const WS_BASE = backendUrl.replace(/^http/, "ws");
 
 /**
  * Safe fetch wrapper. Returns parsed JSON on success, or null if the
