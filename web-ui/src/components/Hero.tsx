@@ -45,14 +45,18 @@ const itemVariants = {
   show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } },
 };
 
-export default function Hero({ onSelectPrompt, onFileUpload }: { onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void }) {
+export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject }: { onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void }) {
   const [subjectInput, setSubjectInput] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubjectSubmit = () => {
     if (subjectInput.trim()) {
-      onSelectPrompt(`I want to study ${subjectInput.trim()}. Give me an overview and help me build a learning roadmap.`);
+      if (onExploreSubject) {
+        onExploreSubject(subjectInput.trim());
+      } else {
+        onSelectPrompt(`I want to study ${subjectInput.trim()}. Give me an overview and help me build a learning roadmap.`);
+      }
       setSubjectInput("");
     }
   };
