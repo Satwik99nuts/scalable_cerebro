@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, MessageSquare, BookOpen, FileText, ChevronRight, ChevronLeft, GraduationCap, Pencil, Brain, BarChart3, Layers, Users, Clock } from "lucide-react";
+import { Plus, MessageSquare, BookOpen, FileText, ChevronRight, ChevronLeft, GraduationCap, Pencil, Brain, BarChart3, Layers, Users, Clock, Sparkles } from "lucide-react";
+import { API_BASE } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import DocumentModal from "./DocumentModal";
 
@@ -21,6 +22,8 @@ export default function Sidebar({
   currentView = "chat",
   onSelectView,
   refreshTrigger,
+  studyGroupMode = false,
+  onToggleStudyGroup,
 }: {
   onNewChat?: () => void;
   onOpenHistory?: () => void;
@@ -30,6 +33,8 @@ export default function Sidebar({
   currentView?: string;
   onSelectView?: (view: string) => void;
   refreshTrigger?: number;
+  studyGroupMode?: boolean;
+  onToggleStudyGroup?: () => void;
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
@@ -49,22 +54,25 @@ export default function Sidebar({
 
   // Fetch recent chats on mount and whenever a new chat starts
   useEffect(() => {
+    const controller = new AbortController();
     const fetchRecent = async () => {
       try {
-        const res = await fetch("http://127.0.0.1:8000/sessions");
+        const res = await fetch(`${API_BASE}/sessions`, { signal: controller.signal });
         const data = await res.json();
         const sessions: RecentChat[] = data.sessions || [];
-        // Show the 5 most recent
         setRecentChats(sessions.slice(0, 5));
       } catch {
-        // Backend not reachable — silent fail
+        // Backend not reachable or aborted — silent fail
       }
     };
     fetchRecent();
 
-    // Refresh every 10 seconds to pick up new chats
-    const interval = setInterval(fetchRecent, 10000);
-    return () => clearInterval(interval);
+    // Refresh every 30 seconds (reduced from 10s to avoid lag)
+    const interval = setInterval(fetchRecent, 30000);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
   }, [refreshTrigger]);
 
   const handleNameSave = () => {
@@ -193,6 +201,33 @@ export default function Sidebar({
             <button onClick={() => onSelectView?.("parent")} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 transition-colors group", currentView === "parent" ? "bg-amber-glow/10 text-foreground" : "text-foreground/60 hover:text-foreground")}>
                 <Users size={18} className={cn("transition-colors flex-shrink-0", currentView === "parent" ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
                 {!isCollapsed && <span className="text-sm whitespace-nowrap">Parent / Teacher</span>}
+            </button>
+
+            {/* Study Group Toggle */}
+            <button
+              onClick={onToggleStudyGroup}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group",
+                studyGroupMode
+                  ? "bg-gradient-to-r from-purple-500/15 to-blue-500/15 text-foreground border border-purple-500/20 shadow-[0_0_12px_rgba(168,85,247,0.15)]"
+                  : "hover:bg-warm-200 text-foreground/60 hover:text-foreground"
+              )}
+            >
+              <Sparkles size={18} className={cn("transition-colors flex-shrink-0", studyGroupMode ? "text-purple-400" : "text-foreground/30 group-hover:text-purple-400")} />
+              {!isCollapsed && (
+                <div className="flex items-center justify-between flex-1">
+                  <span className="text-sm whitespace-nowrap">Study Group</span>
+                  <div className={cn(
+                    "w-8 h-4.5 rounded-full transition-all relative",
+                    studyGroupMode ? "bg-purple-500" : "bg-warm-300"
+                  )}>
+                    <div className={cn(
+                      "absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white transition-all shadow-sm",
+                      studyGroupMode ? "left-4" : "left-0.5"
+                    )} />
+                  </div>
+                </div>
+              )}
             </button>
             <button onClick={() => onOpenHistory?.()} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 text-foreground/60 hover:text-foreground transition-colors group">
                 <Clock size={18} className="text-foreground/30 flex-shrink-0 group-hover:text-amber-glow transition-colors" />

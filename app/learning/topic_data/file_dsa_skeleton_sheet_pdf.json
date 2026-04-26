@@ -1,0 +1,51 @@
+{
+  "subject": "DSA_Skeleton_Sheet.pdf",
+  "topics": [
+    {
+      "name": "Two Pointers",
+      "prerequisites": [],
+      "bloom_level": 2,
+      "description": "Learn to implement two pointers technique for opposite ends and same direction scenarios."
+    },
+    {
+      "name": "Sliding Window",
+      "prerequisites": [
+        "Two Pointers"
+      ],
+      "bloom_level": 3,
+      "description": "Understand how to apply sliding window technique for fixed and variable size windows."
+    },
+    {
+      "name": "HashMap",
+      "prerequisites": [],
+      "bloom_level": 2,
+      "description": "Study the usage of HashMap for frequency counting and other applications."
+    },
+    {
+      "name": "Stack",
+      "prerequisites": [],
+      "bloom_level": 2,
+      "description": "Learn to use stack for monotonic stack and other related problems."
+    },
+    {
+      "name": "Fast and Slow Pointers",
+      "prerequisites": [
+        "Two Pointers"
+      ],
+      "bloom_level": 3,
+      "description": "Master the fast and slow pointers technique for cycle detection and other scenarios."
+    },
+    {
+      "name": "Pattern Map and Problem Solving",
+      "prerequisites": [
+        "Two Pointers",
+        "Sliding Window",
+        "HashMap",
+        "Stack",
+        "Fast and Slow Pointers"
+      ],
+      "bloom_level": 6,
+      "description": "Apply the learned techniques to solve problems using pattern map and other problem-solving strategies."
+    }
+  ]
+}

@@ -67,10 +67,33 @@ function MessageBubble({ message }: { message: Message }) {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
 
+  // Detect study group agent messages
+  const isProfessorMsg = !isUser && message.content.includes("🎓 **Professor**");
+  const isPeerMsg = !isUser && message.content.includes("🙋 **Peer**");
+  const isStudyGroupMsg = isProfessorMsg || isPeerMsg;
+
   const handleCopy = () => {
     navigator.clipboard.writeText(message.content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  // Determine avatar style based on message type
+  const getAvatarStyle = () => {
+    if (isStudyGroupMsg) {
+      return "bg-gradient-to-br from-purple-600/30 to-blue-600/30 border border-purple-400/30 shadow-[0_0_10px_rgba(168,85,247,0.15)]";
+    }
+    return "bg-study-800 border border-amber-glow/20 shadow-[0_0_10px_rgba(245,166,35,0.12)]";
+  };
+
+  const getAvatarLabel = () => {
+    if (isStudyGroupMsg) return "SG";
+    return "CB";
+  };
+
+  const getAvatarTextColor = () => {
+    if (isStudyGroupMsg) return "text-purple-300";
+    return "text-amber-glow";
   };
 
   return (
@@ -83,11 +106,10 @@ function MessageBubble({ message }: { message: Message }) {
         "flex items-start gap-4 w-full",
         isUser ? "justify-end" : "justify-start"
       )}
-      layout
     >
       {!isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-study-800 border border-amber-glow/20 shadow-[0_0_10px_rgba(245,166,35,0.12)] flex items-center justify-center mt-1">
-          <span className="text-[10px] text-amber-glow font-semibold">CB</span>
+        <div className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center mt-1", getAvatarStyle())}>
+          <span className={cn("text-[10px] font-semibold", getAvatarTextColor())}>{getAvatarLabel()}</span>
         </div>
       )}
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, Any
 
 from app.logger import get_logger
-from app.backend.llm_client import groq_client
+from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
 
 log = get_logger("learning.curriculum")
@@ -46,7 +46,7 @@ async def generate_curriculum(subject: str) -> Dict[str, Any]:
             
     log.info("Generating dynamic curriculum for: %s", subject)
     
-    if not groq_client:
+    if False:
         log.error("No Groq client available for curriculum generation.")
         return FALLBACK_ROADMAP
 
@@ -73,7 +73,7 @@ async def generate_curriculum(subject: str) -> Dict[str, Any]:
     """
 
     try:
-        response = await groq_client.chat.completions.create(
+        response = await gateway_acompletion(
             messages=[{"role": "user", "content": prompt}],
             model=GROQ_MODEL,
             temperature=0.3,
@@ -109,7 +109,7 @@ async def generate_curriculum_from_document(filename: str) -> Dict[str, Any]:
             log.warning("Failed to load existing syllabus for file %s: %s", filename, e)
 
     log.info("Generating dynamic curriculum for file: %s", filename)
-    if not groq_client:
+    if False:
         return FALLBACK_ROADMAP
 
     try:
@@ -151,7 +151,7 @@ async def generate_curriculum_from_document(filename: str) -> Dict[str, Any]:
         Important: The 'bloom_level' must be an integer from 1 (Remembering) up to 6 (Creating).
         """
 
-        response = await groq_client.chat.completions.create(
+        response = await gateway_acompletion(
             messages=[{"role": "user", "content": prompt}],
             model=GROQ_MODEL,
             temperature=0.3,

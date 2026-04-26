@@ -57,36 +57,64 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Poll voice background listening status
+  // Browser Speech Recognition — real voice input
+  const recognitionRef = useRef<any>(null);
+
   useEffect(() => {
-    const checkVoiceStatus = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/voice/status`);
-        if (res.ok) {
-          const data = await res.json();
-          setIsRecording(data.listening);
-        }
-      } catch (e) {}
-    };
-    
-    checkVoiceStatus();
-    const interval = setInterval(checkVoiceStatus, 3000);
-    return () => clearInterval(interval);
+    // Initialize SpeechRecognition once
+    if (typeof window !== "undefined") {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = "en-US";
+
+        recognition.onresult = (event: any) => {
+          let finalTranscript = "";
+          let interimTranscript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalTranscript += transcript;
+            } else {
+              interimTranscript += transcript;
+            }
+          }
+          // Show interim results live, commit final
+          if (finalTranscript) {
+            setText((prev) => prev + finalTranscript);
+          } else if (interimTranscript) {
+            // Show interim visually but don't commit yet
+          }
+        };
+
+        recognition.onend = () => {
+          setIsRecording(false);
+        };
+
+        recognition.onerror = (event: any) => {
+          console.error("Speech recognition error:", event.error);
+          setIsRecording(false);
+        };
+
+        recognitionRef.current = recognition;
+      }
+    }
   }, []);
 
-  const toggleVoice = async () => {
-    const targetState = !isRecording;
-    setIsRecording(targetState);
-    
-    try {
-      const endpoint = targetState ? "start" : "stop";
-      const res = await fetch(`${API_BASE}/voice/${endpoint}`, { method: "POST" });
-      if (!res.ok) {
-        setIsRecording(!targetState);
-      }
-    } catch (e) {
-      console.error("Failed to toggle voice", e);
-      setIsRecording(!targetState);
+  const toggleVoice = () => {
+    if (!recognitionRef.current) {
+      alert("Speech Recognition is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+
+    if (isRecording) {
+      recognitionRef.current.stop();
+      setIsRecording(false);
+    } else {
+      recognitionRef.current.start();
+      setIsRecording(true);
     }
   };
 

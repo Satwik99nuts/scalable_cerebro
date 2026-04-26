@@ -1,7 +1,7 @@
 import json
 from typing import List, Dict, Any
 from pydantic import BaseModel, Field
-from app.backend.llm_client import groq_client
+from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
 
 class DiagnosticQuestion(BaseModel):
@@ -49,11 +49,11 @@ async def generate_diagnostic_quiz(subject: str, topics: List[Dict[str, Any]]) -
         "3. Do NOT wrap the JSON in markdown code blocks or any other key."
     )
 
-    if not groq_client:
+    if False:
         return DiagnosticQuizOutput(subject=subject, questions=[])
 
     try:
-        completion = await groq_client.chat.completions.create(
+        completion = await gateway_acompletion(
             model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},

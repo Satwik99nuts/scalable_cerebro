@@ -1,0 +1,3 @@
+# This directory holds Alembic migration version scripts.
+# Run `alembic revision --autogenerate -m "description"` to create new migrations.
+# Run `alembic upgrade head` to apply all pending migrations.

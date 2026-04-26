@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import Sidebar from "@/components/Sidebar";
 import Hero from "@/components/Hero";
 import ChatArea from "@/components/ChatArea";
@@ -12,16 +12,103 @@ import DiagnosticQuiz from "@/components/DiagnosticQuiz";
 import LearningPath from "@/components/LearningPath";
 import ParentView from "@/components/ParentView";
 import SubjectExplorer from "@/components/SubjectExplorer";
+import InteractiveWhiteboard, { DrawAction } from "@/components/InteractiveWhiteboard";
 import { useChatWebSocket } from "@/hooks/useChatWebSocket";
 import { API_BASE } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Home() {
-  const { messages, isGenerating, sendMessage, stopGeneration, clearChat, loadSession, attachedDocuments, toggleDocument, isSpeaking, stopSpeaking, sessionId } = useChatWebSocket();
+  const { messages, isGenerating, sendMessage, stopGeneration, clearChat, loadSession, attachedDocuments, toggleDocument, isSpeaking, stopSpeaking, sessionId, studyGroupMode, toggleStudyGroupMode } = useChatWebSocket();
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [currentView, setCurrentView] = useState("chat");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [exploringSubject, setExploringSubject] = useState("");
+  const [whiteboardOpen, setWhiteboardOpen] = useState(false);
+
+  const [whiteboardActions, setWhiteboardActions] = useState<DrawAction[]>([]);
+
+  // Generate whiteboard actions only when generation finishes to avoid lag during streaming
+  useEffect(() => {
+    if (!studyGroupMode || isGenerating || messages.length === 0) return;
+
+    // Efficiently find last assistant message without array copy/reverse
+    let lastAssistantMsg = null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === "assistant" && messages[i].content.length > 10) {
+        lastAssistantMsg = messages[i];
+        break;
+      }
+    }
+
+    if (!lastAssistantMsg) return;
+
+    const actions: DrawAction[] = [];
+    const sections = lastAssistantMsg.content.split("---");
+    
+    sections.forEach((section, i) => {
+      const isProfessor = section.includes("Professor");
+      const agent: "Professor" | "Peer" = isProfessor ? "Professor" : "Peer";
+      
+      // Extract meaningful text (strip markdown)
+      const cleanText = section.replace(/[#*🎓🙋]/g, "").trim();
+      const lines = cleanText.split("\n").filter(l => l.trim().length > 5).slice(0, 3);
+
+      // Create draw actions for this section
+      const yBase = 60 + i * 180;
+      const xBase = isProfessor ? 80 : 520;
+      const color = isProfessor ? "#60a5fa" : "#c084fc";
+
+      // Title circle
+      actions.push({
+        type: "highlight",
+        x: xBase + 20,
+        y: yBase,
+        color,
+        agent,
+      });
+
+      // Agent name
+      actions.push({
+        type: "add_text",
+        x: xBase + 60,
+        y: yBase + 8,
+        text: agent,
+        color,
+        agent,
+      });
+
+      // Key point lines
+      lines.forEach((line, li) => {
+        const trimmed = line.trim().substring(0, 50);
+        if (trimmed) {
+          actions.push({
+            type: "add_text",
+            x: xBase,
+            y: yBase + 50 + li * 35,
+            text: `• ${trimmed}`,
+            color: "#e2e8f0",
+            agent,
+          });
+        }
+      });
+
+      // Connecting path between sections
+      if (i > 0) {
+        actions.push({
+          type: "draw_path",
+          path: [
+            { x: 460, y: yBase - 60 },
+            { x: 480, y: yBase - 30 },
+            { x: 460, y: yBase },
+          ],
+          color: "#475569",
+          agent,
+        });
+      }
+    });
+
+    setWhiteboardActions(actions);
+  }, [messages, studyGroupMode, isGenerating]);
 
   useEffect(() => {
     if (sessionId) setRefreshTrigger(prev => prev + 1);
@@ -204,6 +291,8 @@ export default function Home() {
           }
         }}
         refreshTrigger={refreshTrigger}
+        studyGroupMode={studyGroupMode}
+        onToggleStudyGroup={toggleStudyGroupMode}
       />
       
       <main className="flex-1 flex flex-col relative z-10 w-full md:w-auto h-full overflow-hidden font-sans">
@@ -216,6 +305,24 @@ export default function Home() {
 
         {currentView === "chat" && (
           <div className="w-full relative z-30 bg-gradient-to-t from-study-900 via-study-900/90 to-transparent pt-10">
+            {studyGroupMode && (
+              <div className="max-w-3xl mx-auto px-4 mb-2">
+                <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 text-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="text-purple-400">✨</span>
+                    <span className="text-purple-300/80">Study Group mode — Professor & Peer agents will discuss your question</span>
+                  </div>
+                  {messages.some(m => m.role === "assistant" && m.content.includes("Professor")) && (
+                    <button
+                      onClick={() => setWhiteboardOpen(true)}
+                      className="px-3 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-medium hover:bg-purple-500/30 transition-colors"
+                    >
+                      🎨 Open Whiteboard
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             <InputBar
               onSendMessage={handleSend}
               isGenerating={isGenerating}
@@ -233,6 +340,12 @@ export default function Home() {
         isOpen={isHistoryModalOpen} 
         onClose={() => setIsHistoryModalOpen(false)} 
         onSelectSession={loadSession} 
+      />
+
+      <InteractiveWhiteboard
+        actions={whiteboardActions}
+        isActive={whiteboardOpen}
+        onClose={() => setWhiteboardOpen(false)}
       />
     </div>
   );

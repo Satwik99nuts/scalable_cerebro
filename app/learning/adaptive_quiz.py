@@ -1,7 +1,7 @@
 import json
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
-from app.backend.llm_client import groq_client
+from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
 
 class AdaptiveQuestion(BaseModel):
@@ -35,11 +35,11 @@ async def generate_adaptive_question(context: AdaptiveQuizContext) -> Optional[A
         "5. Output MUST be valid JSON adhering exactly to the requested schema.\n"
     )
 
-    if not groq_client:
+    if False:
         return None
 
     try:
-        completion = await groq_client.chat.completions.create(
+        completion = await gateway_acompletion(
             model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},

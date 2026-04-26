@@ -234,7 +234,7 @@ async def explore_subject(request: SubjectExploreRequest):
     """Generate a rich exploration overview for any subject using Groq."""
     import json
     from pathlib import Path
-    from app.backend.llm_client import groq_client
+    from app.backend.gateway import gateway_acompletion
     from app.config import GROQ_MODEL
 
     subject = request.subject.strip()
@@ -254,7 +254,7 @@ async def explore_subject(request: SubjectExploreRequest):
         except Exception:
             pass
 
-    if not groq_client:
+    if False:
         raise HTTPException(status_code=503, detail="LLM service unavailable")
 
     prompt = f"""You are an expert educator and curriculum designer. A student wants to explore and understand the subject: "{subject}".
@@ -304,7 +304,7 @@ Rules:
 """
 
     try:
-        response = await groq_client.chat.completions.create(
+        response = await gateway_acompletion(
             messages=[{"role": "user", "content": prompt}],
             model=GROQ_MODEL,
             temperature=0.4,
@@ -491,7 +491,7 @@ async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_
 
 @app.get("/dashboard/progress")
 async def get_dashboard_progress(filename: str | None = None, db: Session = Depends(get_db)):
-    from app.learning.curriculum_generator import generate_curriculum_from_document
+    from app.learning.curriculum_generator import generate_curriculum_from_document, generate_curriculum
     
     student = db.query(Student).first()
     if not student:
@@ -505,9 +505,15 @@ async def get_dashboard_progress(filename: str | None = None, db: Session = Depe
         subject = filename
         if data and "topics" in data:
             doc_topics = [t["name"] for t in data["topics"]]
-            mastery = {k: v for k, v in mastery.items() if k in doc_topics}
+            mastery = {k: mastery.get(k, 0.0) for k in doc_topics}
         else:
             mastery = {}
+    else:
+        subject = subject or "High School Physics"
+        data = await generate_curriculum(subject)
+        if data and "topics" in data:
+            doc_topics = [t["name"] for t in data["topics"]]
+            mastery = {k: mastery.get(k, 0.0) for k in doc_topics}
             
     return {
         "mastery": mastery,
@@ -587,6 +593,127 @@ async def increment_mastery(topic_id: str, amount: float = 0.2, db: Session = De
     return {"status": "success", "topic_id": topic_id, "new_score": scores[topic_id]}
 
 
+# ── Study Group (Multi-Agent) Endpoint ────────────────────────────────────────
+
+@app.websocket("/study-group/stream")
+async def study_group_stream(websocket: WebSocket):
+    """Multi-agent study group chat using LangGraph orchestration."""
+    await websocket.accept()
+    log.info("Study Group WebSocket connected.")
+
+    try:
+        while True:
+            data = await websocket.receive_json()
+            question = data.get("question", "")
+            history = data.get("history", [])
+            session_id = data.get("session_id")
+            attached_documents = data.get("attached_documents") or []
+
+            if not question:
+                continue
+
+            log.info("Study Group query: %s (docs: %s)", question, attached_documents)
+
+            import json as _json
+
+            try:
+                from app.orchestration.study_group import study_group_app
+                from langchain_core.messages import HumanMessage, AIMessage
+
+                # Gather RAG context for the agents
+                context_docs = ""
+                try:
+                    from app.rag import vector_store
+                    from app.tools.query_rewriter import rewrite_query
+                    if vector_store.count() > 0:
+                        search_query = await rewrite_query(question, history)
+                        source_filter = attached_documents if attached_documents else None
+                        from app.rag import retrieve_context
+                        results = retrieve_context(search_query, source_filter=source_filter)
+                        if results:
+                            context_docs = "\n\n".join(r["text"] for r in results)
+                except Exception as e:
+                    log.warning("Study Group RAG failed: %s", e)
+
+                # Build the initial state
+                lc_messages = []
+                for m in history[-6:]:
+                    if m["role"] == "user":
+                        lc_messages.append(HumanMessage(content=m["content"]))
+                    else:
+                        lc_messages.append(AIMessage(content=m["content"]))
+                lc_messages.append(HumanMessage(content=question))
+
+                initial_state = {
+                    "messages": lc_messages,
+                    "context_docs": context_docs,
+                    "next_speaker": "",
+                    "turn_count": 0,
+                }
+
+                # Run the graph and stream each agent's response
+                full_responses = []
+                result = await study_group_app.ainvoke(initial_state)
+
+                for msg in result["messages"]:
+                    if isinstance(msg, AIMessage) and msg.content:
+                        agent_name = getattr(msg, "name", "Professor") or "Professor"
+                        agent_label = f"🎓 **Professor**" if agent_name == "Professor" else f"🙋 **Peer**"
+                        formatted = f"{agent_label}\n\n{msg.content}"
+                        full_responses.append(formatted)
+
+                        await websocket.send_text(_json.dumps({
+                            "type": "agent_message",
+                            "agent": agent_name,
+                            "content": formatted,
+                        }))
+
+                combined_response = "\n\n---\n\n".join(full_responses) if full_responses else "The study group couldn't generate a response. Try again!"
+
+                # Send combined token for the full message
+                await websocket.send_text(_json.dumps({
+                    "type": "token",
+                    "content": combined_response,
+                    "model": "LangGraph Study Group • Professor + Peer"
+                }))
+
+            except Exception as e:
+                log.error("Study Group orchestration failed: %s", e, exc_info=True)
+                await websocket.send_text(_json.dumps({
+                    "type": "token",
+                    "content": f"⚠️ **Study Group Error:** {e}\n\nFalling back to normal chat mode."
+                }))
+
+            # Save session + done signal
+            try:
+                from app.memory.storage import save_session, new_session_id, _make_title
+                from app.memory.models import Message as MemMessage
+
+                if not session_id:
+                    session_id = new_session_id()
+                    title = f"📚 Study Group: {_make_title(question)}"
+                else:
+                    from app.memory.storage import load_session
+                    existing = load_session(session_id)
+                    title = existing.get("title", _make_title(question)) if existing else _make_title(question)
+
+                full_messages = [MemMessage(role=m["role"], content=m["content"]) for m in history]
+                full_messages.append(MemMessage(role="user", content=question))
+                full_messages.append(MemMessage(role="assistant", content=combined_response))
+                save_session(session_id, title, full_messages)
+
+                await websocket.send_text(_json.dumps({"type": "session_meta", "session_id": session_id}))
+            except Exception as e:
+                log.error("Failed to save study group session: %s", e)
+
+            await websocket.send_text(_json.dumps({"type": "done"}))
+
+    except WebSocketDisconnect:
+        log.info("Study Group WebSocket disconnected.")
+    except Exception as e:
+        log.error("Study Group WebSocket error: %s", e)
+
+
 @app.websocket("/chat/stream")
 async def chat_stream(websocket: WebSocket):
     await websocket.accept()
@@ -609,6 +736,16 @@ async def chat_stream(websocket: WebSocket):
                 continue
                 
             log.info("Received query: %s for session: %s (docs: %s)", question, session_id, attached_documents)
+            
+            # ── Safety Check ──────────────────────────────────────────────
+            from app.tools.safety import is_safe_command, safety_warning
+            is_safe, reason = is_safe_command(question)
+            if not is_safe:
+                import json
+                warning_msg = safety_warning(question, reason)
+                await websocket.send_text(json.dumps({"type": "token", "content": warning_msg}))
+                await websocket.send_text(json.dumps({"type": "done"}))
+                continue
             
             # Define chunk sender
             async def send_chunk(chunk_str: str):

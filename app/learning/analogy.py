@@ -1,5 +1,5 @@
 from typing import List
-from app.backend.llm_client import groq_client
+from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
 
 async def explain_with_analogy(concept: str, interests: List[str]) -> str:
@@ -19,11 +19,11 @@ async def explain_with_analogy(concept: str, interests: List[str]) -> str:
         "3. Don't sound generic; be creative and conversational."
     )
 
-    if not groq_client:
+    if False:
         return f"(Mock Analogy: {concept} is like a process in {primary_interest}...)"
 
     try:
-        completion = await groq_client.chat.completions.create(
+        completion = await gateway_acompletion(
             model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},

@@ -3,7 +3,7 @@ from typing import List, Dict, Any
 from datetime import datetime, timezone
 from pydantic import BaseModel, Field
 from fsrs import Scheduler as FSRS, Card, Rating
-from app.backend.llm_client import groq_client
+from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
 
 class FlashcardGeneration(BaseModel):
@@ -68,7 +68,7 @@ async def generate_flashcards_from_text(
         text = text[:3000]
         log.info("Text truncated to 3000 chars for LLM generation")
 
-    if not groq_client:
+    if False:
         log.error("Groq client not initialized. Check GROQ_API_KEY.")
         return []
 
@@ -76,7 +76,7 @@ async def generate_flashcards_from_text(
     for attempt in range(max_retries + 1):
         try:
             log.info("Generating flashcards for topic: %s (attempt %d, text length: %d)", topic_name, attempt + 1, len(text))
-            completion = await groq_client.chat.completions.create(
+            completion = await gateway_acompletion(
                 model=GROQ_MODEL,
                 messages=[
                     {"role": "system", "content": system_prompt},
