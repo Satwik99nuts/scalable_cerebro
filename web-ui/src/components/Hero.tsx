@@ -45,7 +45,7 @@ const itemVariants = {
   show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } },
 };
 
-export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject }: { onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void }) {
+export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, isDemo }: { onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void, isDemo?: boolean }) {
   const [subjectInput, setSubjectInput] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -184,6 +184,34 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject }:
           </div>
         </div>
       </motion.div>
+
+      {/* Demo Section */ }
+      {isDemo && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full mb-10 p-6 rounded-2xl bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 text-center"
+        >
+          <h2 className="text-xl font-bold text-amber-50 mb-2">Welcome to the Demo!</h2>
+          <p className="text-foreground/70 mb-4 max-w-xl mx-auto">
+            Try a pre-configured sample session to see CereBRO in action without uploading any documents.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              onClick={() => onSelectPrompt("I want to study Physics 101 with a focus on 'Newton's Laws'. Give me a comprehensive introduction and guide me through the key concepts step by step.")}
+              className="px-5 py-2.5 rounded-xl bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 font-medium transition-colors border border-amber-500/30"
+            >
+              🚀 Start Sample Physics 101 Session
+            </button>
+            <button
+              onClick={() => onSelectPrompt("quiz")}
+              className="px-5 py-2.5 rounded-xl bg-study-800 text-study-300 hover:text-amber-100 hover:bg-study-700 font-medium transition-colors border border-study-700"
+            >
+              🎯 Try an Example Quiz
+            </button>
+          </div>
+        </motion.div>
+      )}
 
       {/* Quick Start Suggestions */}
       <motion.div

@@ -40,7 +40,7 @@ export default function Sidebar({
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
 
   // Editable name — persisted in localStorage
-  const [userName, setUserName] = useState("Satwik");
+  const [userName, setUserName] = useState("Guest User");
   const [isEditingName, setIsEditingName] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,8 +81,8 @@ export default function Sidebar({
       setUserName(trimmed);
       localStorage.setItem("cerebro_user_name", trimmed);
     } else {
-      setUserName("Satwik");
-      localStorage.setItem("cerebro_user_name", "Satwik");
+      setUserName("Guest User");
+      localStorage.setItem("cerebro_user_name", "Guest User");
     }
     setIsEditingName(false);
   };
@@ -174,9 +174,9 @@ export default function Sidebar({
           </div>
         </div>
 
-        {/* Study Tools section */}
+        {/* Practice */}
         <div>
-           {!isCollapsed && <h3 className="px-3 mb-2 text-xs font-semibold text-foreground/35 uppercase tracking-wider">Study Tools</h3>}
+           {!isCollapsed && <h3 className="px-3 mb-2 text-xs font-semibold text-foreground/35 uppercase tracking-wider mt-6">Practice</h3>}
            <div className="space-y-1">
             <button onClick={() => onSelectView?.("chat")} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 transition-colors group", currentView === "chat" ? "bg-amber-glow/10 text-foreground" : "text-foreground/60 hover:text-foreground")}>
                 <BookOpen size={18} className={cn("transition-colors flex-shrink-0", currentView === "chat" ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
@@ -190,19 +190,36 @@ export default function Sidebar({
                 <FileText size={18} className={cn("transition-colors flex-shrink-0", currentView === "flashcards" ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
                 {!isCollapsed && <span className="text-sm whitespace-nowrap">Flashcards</span>}
             </button>
-            <button onClick={() => onSelectView?.("dashboard")} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 transition-colors group", currentView === "dashboard" ? "bg-amber-glow/10 text-foreground" : "text-foreground/60 hover:text-foreground")}>
-                <BarChart3 size={18} className={cn("transition-colors flex-shrink-0", currentView === "dashboard" ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
-                {!isCollapsed && <span className="text-sm whitespace-nowrap">Progress Dashboard</span>}
-            </button>
             <button onClick={() => onSelectView?.("quiz")} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 transition-colors group", currentView === "quiz" ? "bg-amber-glow/10 text-foreground" : "text-foreground/60 hover:text-foreground")}>
                 <Brain size={18} className={cn("transition-colors flex-shrink-0", currentView === "quiz" ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
                 {!isCollapsed && <span className="text-sm whitespace-nowrap">Diagnostic Quiz</span>}
+            </button>
+           </div>
+        </div>
+
+        {/* Progress */}
+        <div>
+           {!isCollapsed && <h3 className="px-3 mb-2 text-xs font-semibold text-foreground/35 uppercase tracking-wider mt-6">Progress</h3>}
+           <div className="space-y-1">
+            <button onClick={() => onSelectView?.("dashboard")} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 transition-colors group", currentView === "dashboard" ? "bg-amber-glow/10 text-foreground" : "text-foreground/60 hover:text-foreground")}>
+                <BarChart3 size={18} className={cn("transition-colors flex-shrink-0", currentView === "dashboard" ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
+                {!isCollapsed && <span className="text-sm whitespace-nowrap">Progress Dashboard</span>}
             </button>
             <button onClick={() => onSelectView?.("parent")} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 transition-colors group", currentView === "parent" ? "bg-amber-glow/10 text-foreground" : "text-foreground/60 hover:text-foreground")}>
                 <Users size={18} className={cn("transition-colors flex-shrink-0", currentView === "parent" ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
                 {!isCollapsed && <span className="text-sm whitespace-nowrap">Parent / Teacher</span>}
             </button>
+            <button onClick={() => onOpenHistory?.()} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 text-foreground/60 hover:text-foreground transition-colors group">
+                <Clock size={18} className="text-foreground/30 flex-shrink-0 group-hover:text-amber-glow transition-colors" />
+                {!isCollapsed && <span className="text-sm whitespace-nowrap">Study History</span>}
+            </button>
+           </div>
+        </div>
 
+        {/* Group & Sources */}
+        <div>
+           {!isCollapsed && <h3 className="px-3 mb-2 text-xs font-semibold text-foreground/35 uppercase tracking-wider mt-6">Settings & More</h3>}
+           <div className="space-y-1">
             {/* Study Group Toggle */}
             <button
               onClick={onToggleStudyGroup}
@@ -228,10 +245,6 @@ export default function Sidebar({
                   </div>
                 </div>
               )}
-            </button>
-            <button onClick={() => onOpenHistory?.()} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 text-foreground/60 hover:text-foreground transition-colors group">
-                <Clock size={18} className="text-foreground/30 flex-shrink-0 group-hover:text-amber-glow transition-colors" />
-                {!isCollapsed && <span className="text-sm whitespace-nowrap">Study History</span>}
             </button>
             <button onClick={() => setIsDocModalOpen(true)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-warm-200 text-foreground/60 hover:text-foreground transition-colors group">
                 <FileText size={18} className="text-foreground/30 flex-shrink-0 group-hover:text-amber-glow transition-colors" />

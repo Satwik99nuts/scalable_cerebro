@@ -35,9 +35,6 @@ async def generate_adaptive_question(context: AdaptiveQuizContext) -> Optional[A
         "5. Output MUST be valid JSON adhering exactly to the requested schema.\n"
     )
 
-    if False:
-        return None
-
     try:
         completion = await gateway_acompletion(
             model=GROQ_MODEL,
