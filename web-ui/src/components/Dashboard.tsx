@@ -26,7 +26,7 @@ const getMasteryLabel = (score: number) => {
   return "Not Started";
 };
 
-export default function Dashboard() {
+export default function Dashboard({ isDemo = false }: { isDemo?: boolean }) {
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [loading, setLoading] = useState(true);
   const [documents, setDocuments] = useState<string[]>([]);
@@ -39,6 +39,22 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
+    if (isDemo) {
+      setProgress({
+        mastery: {
+          "Newton's First Law": 1.0,
+          "Kinematics": 0.85,
+          "Work and Energy": 0.6,
+          "Thermodynamics": 0.3
+        },
+        study_streak: 12,
+        total_study_time: 25200, // 420 mins * 60
+        subject: "Physics 101"
+      });
+      setLoading(false);
+      return;
+    }
+
     const fetchProgress = async () => {
       try {
         setLoading(true);
@@ -52,7 +68,7 @@ export default function Dashboard() {
       }
     };
     fetchProgress();
-  }, [selectedDoc]);
+  }, [selectedDoc, isDemo]);
 
   const masteryEntries = Object.entries(progress?.mastery || {});
   const avgMastery = masteryEntries.length > 0

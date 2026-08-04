@@ -24,6 +24,7 @@ export default function Sidebar({
   refreshTrigger,
   studyGroupMode = false,
   onToggleStudyGroup,
+  isDemo = false,
 }: {
   onNewChat?: () => void;
   onOpenHistory?: () => void;
@@ -35,6 +36,7 @@ export default function Sidebar({
   refreshTrigger?: number;
   studyGroupMode?: boolean;
   onToggleStudyGroup?: () => void;
+  isDemo?: boolean;
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
@@ -272,11 +274,15 @@ export default function Sidebar({
                   onKeyDown={(e) => { if (e.key === "Enter") handleNameSave(); if (e.key === "Escape") { setIsEditingName(false); } }}
                   className="bg-warm-200 border border-amber-glow/30 rounded-md px-2 py-1 text-sm text-foreground outline-none focus:border-amber-glow w-full transition-colors"
                   maxLength={20}
+                  disabled={isDemo}
                 />
               ) : (
-                <div className="flex items-center gap-2 group cursor-pointer" onClick={startEditing}>
-                  <span className="text-sm font-semibold text-foreground truncate">{userName}</span>
-                  <Pencil size={13} className="text-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                <div className="flex items-center gap-2 group cursor-pointer" onClick={() => !isDemo && startEditing()}>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-semibold text-foreground truncate">{isDemo ? "Guest User" : userName}</span>
+                    {isDemo && <span className="text-[10px] font-bold text-amber-500 uppercase tracking-widest mt-0.5">Demo Mode</span>}
+                  </div>
+                  {!isDemo && <Pencil size={13} className="text-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />}
                 </div>
               )}
             </div>

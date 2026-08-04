@@ -180,19 +180,20 @@ function HomeContent() {
       case "dashboard":
         return (
           <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <Dashboard />
+            <Dashboard isDemo={isDemo} />
           </motion.div>
         );
       case "flashcards":
         return (
           <motion.div key="flashcards" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <FlashcardView />
+            <FlashcardView isDemo={isDemo} />
           </motion.div>
         );
       case "learning-path":
         return (
           <motion.div key="learning-path" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
             <LearningPath 
+              isDemo={isDemo}
               onTopicSelect={(topic, documentName) => {
                 setCurrentView("chat");
                 if (documentName && !attachedDocuments.includes(documentName)) {
@@ -289,6 +290,7 @@ function HomeContent() {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80vw] h-[50vh] bg-amber-glow/8 blur-[120px] rounded-[100%] pointer-events-none opacity-40 mix-blend-screen" />
       
       <Sidebar 
+        isDemo={isDemo}
         onNewChat={() => { clearChat(); setCurrentView("chat"); }} 
         onOpenHistory={() => setIsHistoryModalOpen(true)} 
         onExportChat={handleExportChat} 

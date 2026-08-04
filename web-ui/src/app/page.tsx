@@ -15,7 +15,7 @@ export default function LandingPage() {
           <Link href="/app?demo=true" className="px-5 py-2 text-sm font-medium rounded-full bg-study-800 text-study-300 hover:text-amber-100 hover:bg-study-700 transition-all border border-study-700">
             Try Demo
           </Link>
-          <Link href="/app" className="px-5 py-2 text-sm font-medium rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-400 hover:to-orange-500 transition-all shadow-md shadow-orange-500/20">
+          <Link href="/login" className="px-5 py-2 text-sm font-medium rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-400 hover:to-orange-500 transition-all shadow-md shadow-orange-500/20">
             Log In
           </Link>
         </div>
@@ -38,7 +38,7 @@ export default function LandingPage() {
         </p>
         
         <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-          <Link href="/app" className="px-8 py-4 text-lg font-medium rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-400 hover:to-orange-500 transition-all shadow-xl shadow-orange-500/20">
+          <Link href="/login" className="px-8 py-4 text-lg font-medium rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-400 hover:to-orange-500 transition-all shadow-xl shadow-orange-500/20">
             Get Started
           </Link>
           <Link href="/app?demo=true" className="px-8 py-4 text-lg font-medium rounded-full bg-study-800 text-white hover:bg-study-700 transition-all border border-study-700">

@@ -30,7 +30,7 @@ const QUESTION_TYPES = [
   { key: "tricky", label: "Tricky", icon: HelpCircle, desc: "Thought-provoking" },
 ];
 
-export default function FlashcardView() {
+export default function FlashcardView({ isDemo = false }: { isDemo?: boolean }) {
   const [cards, setCards] = useState<FlashcardData[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -52,6 +52,20 @@ export default function FlashcardView() {
   }, []);
 
   const fetchDueCards = useCallback(async () => {
+    if (isDemo) {
+      setCards([
+        { id: 1, front: "What is Newton's First Law?", back: "An object remains at rest or in uniform motion unless acted upon by a force.", topic_id: null, due: null, reps: 0, state: 0 },
+        { id: 2, front: "What is the formula for kinetic energy?", back: "KE = 1/2 mv^2", topic_id: null, due: null, reps: 0, state: 0 },
+        { id: 3, front: "What is the acceleration due to gravity on Earth?", back: "Approximately 9.8 m/s^2", topic_id: null, due: null, reps: 0, state: 0 },
+        { id: 4, front: "What does conservation of energy state?", back: "Energy cannot be created or destroyed, only transformed.", topic_id: null, due: null, reps: 0, state: 0 },
+        { id: 5, front: "What is the SI unit of force?", back: "Newton (N)", topic_id: null, due: null, reps: 0, state: 0 }
+      ]);
+      setCurrentIndex(0);
+      setIsFlipped(false);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
       const url = selectedDoc ? `${API_BASE}/flashcards/due?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/flashcards/due`;
@@ -64,7 +78,7 @@ export default function FlashcardView() {
     } finally {
       setLoading(false);
     }
-  }, [selectedDoc]);
+  }, [selectedDoc, isDemo]);
 
   useEffect(() => {
     fetchDueCards();
@@ -138,27 +152,29 @@ export default function FlashcardView() {
     const card = cards[currentIndex];
     if (!card || reviewingId) return;
 
-    setReviewingId(card.id);
-    try {
-      await fetch(`${API_BASE}/flashcards/review`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: card.id, rating }),
-      });
-
-      setIsFlipped(false);
-      setTimeout(() => {
-        if (currentIndex + 1 < cards.length) {
-          setCurrentIndex(currentIndex + 1);
-        } else {
-          setCards([]);
-        }
-      }, 300);
-    } catch (err) {
-      console.error("Failed to submit review:", err);
-    } finally {
-      setReviewingId(null);
+    if (!isDemo) {
+      setReviewingId(card.id);
+      try {
+        await fetch(`${API_BASE}/flashcards/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: card.id, rating }),
+        });
+      } catch (err) {
+        console.error("Failed to submit review:", err);
+      } finally {
+        setReviewingId(null);
+      }
     }
+
+    setIsFlipped(false);
+    setTimeout(() => {
+      if (currentIndex + 1 < cards.length) {
+        setCurrentIndex(currentIndex + 1);
+      } else {
+        setCards([]);
+      }
+    }, 300);
   };
 
   const currentCard = cards[currentIndex];

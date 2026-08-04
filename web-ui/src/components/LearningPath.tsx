@@ -50,9 +50,10 @@ const bloomLabels: Record<number, string> = {
 
 interface LearningPathProps {
   onTopicSelect?: (topic: string, documentName: string) => void;
+  isDemo?: boolean;
 }
 
-export default function LearningPath({ onTopicSelect }: LearningPathProps) {
+export default function LearningPath({ onTopicSelect, isDemo = false }: LearningPathProps) {
   const [data, setData] = useState<PathData | null>(null);
   const [loading, setLoading] = useState(true);
   const [documents, setDocuments] = useState<string[]>([]);
@@ -65,6 +66,21 @@ export default function LearningPath({ onTopicSelect }: LearningPathProps) {
   }, []);
 
   useEffect(() => {
+    if (isDemo) {
+      setData({
+        subject: "Physics 101",
+        path: [
+          { name: "Newton's First Law", status: "mastered", score: 1.0, description: "Understand the concept of inertia and net forces.", bloom_level: 2 },
+          { name: "Kinematics", status: "mastered", score: 0.85, description: "Calculate velocity and acceleration in 1D motion.", bloom_level: 3 },
+          { name: "Work and Energy", status: "in-progress", score: 0.6, description: "Learn about kinetic and potential energy conservation.", bloom_level: 3 },
+          { name: "Thermodynamics", status: "not-started", score: 0.0, description: "Study heat transfer and the laws of thermodynamics.", bloom_level: 4 },
+          { name: "Quantum Mechanics", status: "not-started", score: 0.0, description: "Introduction to wave-particle duality and Schrödinger's cat.", bloom_level: 2 }
+        ]
+      });
+      setLoading(false);
+      return;
+    }
+
     const fetchPath = async () => {
       setLoading(true);
       try {
@@ -78,7 +94,7 @@ export default function LearningPath({ onTopicSelect }: LearningPathProps) {
       }
     };
     fetchPath();
-  }, [selectedDoc]);
+  }, [selectedDoc, isDemo]);
 
   if (loading) {
     return (
