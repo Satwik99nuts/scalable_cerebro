@@ -304,9 +304,9 @@ function HomeContent() {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-study-900 text-foreground relative">
-      {/* Background warm radial glow effect */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80vw] h-[50vh] bg-amber-glow/8 blur-[120px] rounded-[100%] pointer-events-none opacity-40 mix-blend-screen" />
+    <div className="flex h-screen w-full overflow-hidden bg-slate-50 text-slate-900 relative font-[family-name:var(--font-body)]">
+      {/* Subtle background gradient */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80vw] h-[40vh] bg-indigo-50/50 blur-[100px] rounded-full pointer-events-none" />
       
       <Sidebar 
         isDemo={isDemo}
@@ -337,27 +337,27 @@ function HomeContent() {
         onToggleStudyGroup={toggleStudyGroupMode}
       />
       
-      <main className="flex-1 flex flex-col relative z-10 w-full md:w-auto h-full overflow-hidden font-sans">
-        {/* Top Gradient Border */}
-        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-amber-glow/20 to-transparent z-20" />
+      <main className="flex-1 flex flex-col relative z-10 w-full md:w-auto h-full overflow-hidden">
+        {/* Top subtle border */}
+        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-indigo-200/30 to-transparent z-20" />
 
         <AnimatePresence mode="wait">
           {renderView()}
         </AnimatePresence>
 
         {currentView === "chat" && (
-          <div className="w-full relative z-30 bg-gradient-to-t from-study-900 via-study-900/90 to-transparent pt-10">
+          <div className="w-full relative z-30 bg-gradient-to-t from-slate-50 via-slate-50/95 to-transparent pt-10">
             {studyGroupMode && (
               <div className="max-w-3xl mx-auto px-4 mb-2">
-                <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 text-sm">
+                <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-violet-50 border border-violet-200 text-sm">
                   <div className="flex items-center gap-2">
-                    <span className="text-purple-400">✨</span>
-                    <span className="text-purple-300/80">Study Group mode — Professor & Peer agents will discuss your question</span>
+                    <span className="text-violet-500">✨</span>
+                    <span className="text-violet-600">Study Group mode — Professor & Peer agents will discuss your question</span>
                   </div>
                   {messages.some(m => m.role === "assistant" && m.content.includes("Professor")) && (
                     <button
                       onClick={() => setWhiteboardOpen(true)}
-                      className="px-3 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-medium hover:bg-purple-500/30 transition-colors"
+                      className="px-3 py-1 rounded-lg bg-violet-100 text-violet-700 text-xs font-medium hover:bg-violet-200 transition-colors"
                     >
                       🎨 Open Whiteboard
                     </button>

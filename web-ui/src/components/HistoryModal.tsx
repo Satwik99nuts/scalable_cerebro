@@ -122,18 +122,18 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="absolute z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg glass-panel bg-study-900 border border-warm-border-strong rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            className="absolute z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg glass-panel bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
             style={{ maxHeight: "80vh" }}
           >
             {/* Header */}
-            <div className="p-5 border-b border-warm-border flex items-center justify-between bg-warm-100">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-white">
               <div className="flex items-center gap-3">
-                <Clock className="text-amber-glow w-5 h-5" />
-                <h2 className="text-lg font-semibold text-foreground">Study History</h2>
+                <Clock className="text-indigo-600 w-5 h-5" />
+                <h2 className="text-lg font-semibold text-slate-900">Study History</h2>
               </div>
               <button 
                 onClick={onClose}
-                className="p-1 rounded-lg text-foreground/40 hover:text-foreground hover:bg-warm-200 transition-colors"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors"
               >
                 <X size={20} />
               </button>
@@ -142,13 +142,13 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
             {/* Content */}
             <div className="p-5 overflow-y-auto flex-1 min-h-[300px]">
               {isLoading ? (
-                <div className="flex flex-col items-center justify-center h-full text-foreground/40 gap-3">
-                  <Loader2 className="w-8 h-8 animate-spin text-amber-glow" />
+                <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-3">
+                  <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
                   <p>Loading history...</p>
                 </div>
               ) : sessions.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-foreground/40 gap-3">
-                  <MessageSquare className="w-12 h-12 text-foreground/15 mb-2" />
+                <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-3">
+                  <MessageSquare className="w-12 h-12 text-slate-900/15 mb-2" />
                   <p className="text-sm font-medium">No previous sessions</p>
                   <p className="text-xs text-center px-8">Your study history will appear here once you start learning.</p>
                 </div>
@@ -158,10 +158,10 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
                     <div 
                       key={session.id} 
                       onClick={() => handleSelect(session.id)}
-                      className="flex items-center justify-between p-3 rounded-xl bg-warm-100 border border-warm-border hover:border-amber-glow/20 cursor-pointer transition-colors group"
+                      className="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200 hover:border-indigo-400/20 cursor-pointer transition-colors group"
                     >
                       <div className="flex items-center gap-3 overflow-hidden flex-1">
-                        <MessageSquare className="w-5 h-5 text-amber-glow shrink-0" />
+                        <MessageSquare className="w-5 h-5 text-indigo-600 shrink-0" />
                         {editingId === session.id ? (
                           <form onSubmit={(e) => submitRename(e, session.id)} className="flex-1 flex items-center gap-2 mr-2">
                              <input 
@@ -170,16 +170,16 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
                                value={editTitle}
                                onChange={(e) => setEditTitle(e.target.value)}
                                onClick={(e) => e.stopPropagation()}
-                               className="w-full bg-study-950 border border-amber-glow/30 rounded-md px-2 py-1 text-sm text-foreground outline-none"
+                               className="w-full bg-slate-50 border border-indigo-400/30 rounded-md px-2 py-1 text-sm text-slate-900 outline-none"
                              />
-                             <button type="submit" className="text-sage hover:text-sage-bright p-1">
+                             <button type="submit" className="text-emerald-600 hover:text-emerald-600-bright p-1">
                                <Check size={16} />
                              </button>
                           </form>
                         ) : (
                           <div className="flex flex-col overflow-hidden">
-                            <span className="text-sm text-foreground/70 truncate font-medium">{session.title}</span>
-                            <span className="text-xs text-foreground/30 truncate">{new Date(session.updated_at).toLocaleString()}</span>
+                            <span className="text-sm text-slate-600 truncate font-medium">{session.title}</span>
+                            <span className="text-xs text-slate-400 truncate">{new Date(session.updated_at).toLocaleString()}</span>
                           </div>
                         )}
                       </div>
@@ -189,7 +189,7 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
                         <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
                           <button
                             onClick={(e) => handleRename(e, session)}
-                            className="p-2 text-foreground/30 hover:text-amber-glow hover:bg-warm-200 rounded-lg transition-colors shrink-0"
+                            className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-lg transition-colors shrink-0"
                             title="Rename Session"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -197,7 +197,7 @@ export default function HistoryModal({ isOpen, onClose, onSelectSession }: Histo
                           <button
                             onClick={(e) => handleDelete(e, session.id)}
                             disabled={isDeleting === session.id}
-                            className="p-2 text-foreground/30 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors shrink-0"
+                            className="p-2 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors shrink-0"
                             title="Delete Session"
                           >
                             {isDeleting === session.id ? (

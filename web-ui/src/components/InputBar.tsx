@@ -227,7 +227,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="relative flex flex-col w-full rounded-3xl glass-panel bg-warm-200/50 focus-within:ring-1 focus-within:ring-amber-glow/30 focus-within:bg-warm-200 transition-all duration-300"
+        className="relative flex flex-col w-full rounded-3xl glass-panel bg-slate-50/50 focus-within:ring-1 focus-within:ring-amber-glow/30 focus-within:bg-slate-50 transition-all duration-300"
       >
         {/* Selected Document Chips */}
         <AnimatePresence>
@@ -241,13 +241,13 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
               {attachedDocuments.map((doc) => (
                 <span
                   key={doc}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-glow/10 border border-amber-glow/25 text-xs text-amber-glow font-medium"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600/10 border border-indigo-400/25 text-xs text-indigo-600 font-medium"
                 >
                   <FileText size={12} />
                   {doc}
                   <button
                     onClick={() => onDocumentToggle(doc)}
-                    className="ml-1 hover:text-foreground transition-colors"
+                    className="ml-1 hover:text-slate-900 transition-colors"
                     title={`Remove ${doc}`}
                   >
                     <X size={12} />
@@ -258,7 +258,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
               {attachedDocuments.length > 1 && (
                 <button
                   onClick={() => onDocumentToggle(null)}
-                  className="text-xs text-foreground/30 hover:text-foreground/60 px-2 py-1 rounded-full hover:bg-warm-200 transition-colors"
+                  className="text-xs text-slate-400 hover:text-slate-500 px-2 py-1 rounded-full hover:bg-slate-50 transition-colors"
                 >
                   Clear all
                 </button>
@@ -279,7 +279,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
           }}
           readOnly={isDemo}
           placeholder={isDemo ? "Log in to ask a question..." : placeholder}
-          className={`w-full max-h-[200px] min-h-[56px] bg-transparent resize-none outline-none text-foreground placeholder:text-foreground/25 px-5 pt-4 pb-2 text-[15px] leading-relaxed scrollbar-hide ${isDemo ? 'cursor-pointer' : ''}`}
+          className={`w-full max-h-[200px] min-h-[56px] bg-transparent resize-none outline-none text-slate-900 placeholder:text-slate-300 px-5 pt-4 pb-2 text-[15px] leading-relaxed scrollbar-hide ${isDemo ? 'cursor-pointer' : ''}`}
           rows={1}
         />
 
@@ -297,7 +297,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
           {/* Left Action Icons */}
           <div className="flex items-center gap-1.5">
             <ActionIconButton
-              icon={<Paperclip size={18} className={isUploading ? "animate-bounce text-amber-glow" : ""} />}
+              icon={<Paperclip size={18} className={isUploading ? "animate-bounce text-indigo-600" : ""} />}
               tooltip="Attach Study Material"
               onClick={triggerFileUpload}
               disabled={isUploading}
@@ -310,8 +310,8 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                 className={cn(
                   "p-2 rounded-xl transition-colors flex items-center gap-1",
                   attachedDocuments.length > 0
-                    ? "text-amber-glow bg-amber-glow/10"
-                    : "text-foreground/35 hover:text-amber-glow hover:bg-warm-200"
+                    ? "text-indigo-600 bg-indigo-600/10"
+                    : "text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
                 )}
                 title="Select Documents to Query"
               >
@@ -330,7 +330,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                     initial={{ opacity: 0, y: 5, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                    className="absolute bottom-full left-0 mb-2 w-72 max-h-64 overflow-y-auto glass-panel bg-study-800 border border-warm-border-strong rounded-xl shadow-2xl p-2 z-50"
+                    className="absolute bottom-full left-0 mb-2 w-72 max-h-64 overflow-y-auto glass-panel bg-slate-50 border border-slate-300 rounded-xl shadow-2xl p-2 z-50"
                   >
                     {/* Clear all option */}
                     <button
@@ -338,8 +338,8 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                       className={cn(
                         "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",
                         attachedDocuments.length === 0
-                          ? "bg-amber-glow/10 text-amber-glow"
-                          : "text-foreground/60 hover:bg-warm-200 hover:text-foreground"
+                          ? "bg-indigo-600/10 text-indigo-600"
+                          : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                       )}
                     >
                       All Documents (Default)
@@ -353,13 +353,13 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                           className={cn(
                             "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center gap-2 truncate",
                             isSelected
-                              ? "bg-amber-glow/10 text-amber-glow"
-                              : "text-foreground/60 hover:bg-warm-200 hover:text-foreground"
+                              ? "bg-indigo-600/10 text-indigo-600"
+                              : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                           )}
                         >
                           <div className={cn(
                             "w-3.5 h-3.5 rounded border flex-shrink-0 flex items-center justify-center transition-colors",
-                            isSelected ? "bg-amber-glow border-amber-glow" : "border-foreground/20"
+                            isSelected ? "bg-indigo-600 border-indigo-400" : "border-foreground/20"
                           )}>
                             {isSelected && <span className="text-[8px] text-study-900 font-bold">✓</span>}
                           </div>
@@ -369,7 +369,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                       );
                     })}
                     {documents.length === 0 && (
-                      <p className="px-3 py-2 text-xs text-foreground/30">No documents uploaded yet.</p>
+                      <p className="px-3 py-2 text-xs text-slate-400">No documents uploaded yet.</p>
                     )}
                   </motion.div>
                 )}
@@ -392,7 +392,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
               className={`p-2 rounded-xl transition-all duration-300 ${
                 isRecording
                   ? "bg-red-500/20 text-red-500 hover:bg-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.3)] animate-pulse"
-                  : "text-foreground/35 hover:text-amber-glow hover:bg-warm-200"
+                  : "text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
               }`}
               title="Toggle Voice Assistant"
             >
@@ -415,8 +415,8 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                 disabled={!text.trim()}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ${
                   text.trim()
-                    ? "bg-gradient-to-br from-amber-glow to-sage text-study-900 shadow-[0_0_15px_rgba(245,166,35,0.3)] hover:shadow-[0_0_20px_rgba(245,166,35,0.5)] hover:scale-105 opacity-100 cursor-pointer"
-                    : "bg-warm-200 text-foreground/25 cursor-not-allowed opacity-50"
+                    ? "bg-gradient-to-br from-indigo-600 to-emerald-500 text-study-900 shadow-[0_0_15px_rgba(245,166,35,0.3)] hover:shadow-[0_0_20px_rgba(245,166,35,0.5)] hover:scale-105 opacity-100 cursor-pointer"
+                    : "bg-slate-50 text-slate-300 cursor-not-allowed opacity-50"
                 }`}
               >
                 <ArrowUp size={20} strokeWidth={2.5} />
@@ -426,7 +426,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
         </div>
       </motion.div>
       <div className="text-center mt-3">
-        <span className="text-xs text-foreground/25">CereBro can make mistakes. Consider verifying important information.</span>
+        <span className="text-xs text-slate-300">CereBro can make mistakes. Consider verifying important information.</span>
       </div>
     </div>
   );
@@ -449,7 +449,7 @@ function ActionIconButton({
       disabled={disabled}
       className={cn(
         "p-2 rounded-xl transition-colors",
-        disabled ? "text-foreground/15 cursor-not-allowed" : "text-foreground/35 hover:text-amber-glow hover:bg-warm-200"
+        disabled ? "text-slate-900/15 cursor-not-allowed" : "text-slate-400 hover:text-indigo-600 hover:bg-slate-50"
       )}
       title={tooltip}
     >

@@ -1,20 +1,27 @@
 import type { Metadata } from "next";
-import { Inter, Merriweather } from "next/font/google";
+import { Space_Grotesk, DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-heading",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const merriweather = Merriweather({
-  variable: "--font-merriweather",
-  weight: ["400", "700", "900"],
+const dmSans = DM_Sans({
+  variable: "--font-body",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
-  title: "CereBro — Personalized Learning Companion",
+  title: "CereBro — Your AI Study Companion",
   description: "AI-powered personalized study companion. Upload documents, explore subjects, and build deep understanding with adaptive learning paths.",
 };
 
@@ -24,8 +31,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.variable} ${merriweather.variable} antialiased min-h-screen text-foreground`}>
+    <html lang="en">
+      <body className={`${spaceGrotesk.variable} ${dmSans.variable} ${jetbrainsMono.variable} antialiased min-h-screen`}>
         {children}
       </body>
     </html>

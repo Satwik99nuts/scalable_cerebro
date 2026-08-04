@@ -71,21 +71,21 @@ const BLOOM_LABELS: Record<number, string> = {
 };
 
 const BLOOM_COLORS: Record<number, string> = {
-  1: "text-sage border-sage/25 bg-sage/8",
-  2: "text-amber-glow border-amber-glow/25 bg-amber-glow/8",
-  3: "text-amber-bright border-amber-bright/25 bg-amber-bright/8",
-  4: "text-lavender border-lavender/25 bg-lavender/8",
-  5: "text-lavender-soft border-lavender-soft/25 bg-lavender-soft/8",
-  6: "text-sage-bright border-sage-bright/25 bg-sage-bright/8",
+  1: "text-emerald-600 border-sage/25 bg-emerald-500/8",
+  2: "text-indigo-600 border-indigo-400/25 bg-indigo-600/8",
+  3: "text-indigo-500 border-amber-bright/25 bg-indigo-500/8",
+  4: "text-violet-500 border-lavender/25 bg-lavender/8",
+  5: "text-violet-500-soft border-lavender-soft/25 bg-lavender-soft/8",
+  6: "text-emerald-600-bright border-sage-bright/25 bg-emerald-500-bright/8",
 };
 
 const CONCEPT_ACCENT_COLORS = [
-  "from-amber-glow/20 to-sage/20",
+  "from-indigo-600/20 to-emerald-500/20",
   "from-lavender/20 to-amber-glow/20",
   "from-sage/20 to-lavender/20",
   "from-amber-bright/20 to-lavender/20",
   "from-sage-bright/20 to-amber-glow/20",
-  "from-lavender-soft/20 to-sage/20",
+  "from-lavender-soft/20 to-emerald-500/20",
 ];
 
 /* ── Animations ────────────────────────────────────────────────────── */
@@ -159,20 +159,20 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
           transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
           className="relative w-20 h-20"
         >
-          <div className="absolute inset-0 rounded-full border-2 border-amber-glow/20" />
+          <div className="absolute inset-0 rounded-full border-2 border-indigo-400/20" />
           <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-amber-glow animate-spin" />
           <div className="absolute inset-2 rounded-full border-2 border-transparent border-b-sage animate-spin" style={{ animationDirection: "reverse", animationDuration: "1.5s" }} />
-          <Sparkles className="absolute inset-0 m-auto w-6 h-6 text-amber-glow" />
+          <Sparkles className="absolute inset-0 m-auto w-6 h-6 text-indigo-600" />
         </motion.div>
         <div className="text-center">
           <motion.p
             animate={{ opacity: [0.5, 1, 0.5] }}
             transition={{ duration: 2, repeat: Infinity }}
-            className="text-lg text-foreground/60 font-medium"
+            className="text-lg text-slate-500 font-medium"
           >
             Exploring <span className="text-gradient font-bold">{subject}</span>
           </motion.p>
-          <p className="text-sm text-foreground/30 mt-1">Generating your personalized insight…</p>
+          <p className="text-sm text-slate-400 mt-1">Generating your personalized insight…</p>
         </div>
       </div>
     );
@@ -185,10 +185,10 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
         <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center">
           <Zap className="w-8 h-8 text-red-400" />
         </div>
-        <p className="text-foreground/60 text-center max-w-md">{error}</p>
+        <p className="text-slate-500 text-center max-w-md">{error}</p>
         <button
           onClick={onBack}
-          className="px-6 py-2.5 rounded-xl border border-warm-border hover:bg-warm-200 transition-colors flex items-center gap-2 text-sm"
+          className="px-6 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-2 text-sm"
         >
           <ArrowLeft className="w-4 h-4" /> Go Back
         </button>
@@ -202,7 +202,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
   return (
     <div ref={scrollRef} className="flex-1 h-full overflow-y-auto scrollbar-hide">
       {/* Floating Background Elements */}
-      <div className="fixed top-20 right-20 w-64 h-64 bg-amber-glow/5 rounded-full blur-[100px] pointer-events-none" />
+      <div className="fixed top-20 right-20 w-64 h-64 bg-indigo-600/5 rounded-full blur-[100px] pointer-events-none" />
       <div className="fixed bottom-20 left-20 w-48 h-48 bg-lavender/5 rounded-full blur-[80px] pointer-events-none" />
 
       <div className="max-w-5xl mx-auto px-6 py-8 pb-24 space-y-12">
@@ -216,7 +216,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
           {/* Back Button */}
           <button
             onClick={onBack}
-            className="group flex items-center gap-2 text-sm text-foreground/40 hover:text-foreground/70 transition-colors mb-6"
+            className="group flex items-center gap-2 text-sm text-slate-400 hover:text-slate-600 transition-colors mb-6"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             Back to Home
@@ -225,7 +225,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
           {/* Subject Title */}
           <div className="relative">
             {/* Glow behind title */}
-            <div className="absolute -top-8 left-0 w-96 h-24 bg-gradient-to-r from-amber-glow/10 to-sage/10 blur-[60px] rounded-full pointer-events-none" />
+            <div className="absolute -top-8 left-0 w-96 h-24 bg-gradient-to-r from-indigo-600/10 to-emerald-500/10 blur-[60px] rounded-full pointer-events-none" />
 
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
@@ -234,10 +234,10 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
               className="relative"
             >
               <div className="flex items-center gap-3 mb-3">
-                <div className="p-2 rounded-xl bg-gradient-to-br from-amber-glow/15 to-sage/15 border border-amber-glow/25">
-                  <GraduationCap className="w-6 h-6 text-amber-glow" />
+                <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-600/15 to-emerald-500/15 border border-indigo-400/25">
+                  <GraduationCap className="w-6 h-6 text-indigo-600" />
                 </div>
-                <span className="text-xs uppercase tracking-[0.2em] text-foreground/30 font-semibold">Subject Exploration</span>
+                <span className="text-xs uppercase tracking-[0.2em] text-slate-400 font-semibold">Subject Exploration</span>
               </div>
               <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-black tracking-tight mb-4">
                 <span className="text-gradient">{data.subject}</span>
@@ -248,7 +248,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="text-lg md:text-xl text-foreground/50 leading-relaxed max-w-3xl"
+              className="text-lg md:text-xl text-slate-500 leading-relaxed max-w-3xl"
             >
               {data.description}
             </motion.p>
@@ -265,10 +265,10 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
                 { label: "Topics", value: data.subtopics.length, icon: <Layers className="w-3.5 h-3.5" /> },
                 { label: "Applications", value: data.real_world_applications.length, icon: <Rocket className="w-3.5 h-3.5" /> },
               ].map((stat) => (
-                <div key={stat.label} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-warm-100 border border-warm-border text-sm">
-                  <span className="text-amber-glow">{stat.icon}</span>
-                  <span className="text-foreground/70 font-semibold">{stat.value}</span>
-                  <span className="text-foreground/30">{stat.label}</span>
+                <div key={stat.label} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-sm">
+                  <span className="text-indigo-600">{stat.icon}</span>
+                  <span className="text-slate-600 font-semibold">{stat.value}</span>
+                  <span className="text-slate-400">{stat.label}</span>
                 </div>
               ))}
             </motion.div>
@@ -282,8 +282,8 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
         {/* ═══ SECTION 2: Key Concepts (Bento Grid) ═══ */}
         <motion.section variants={stagger} initial="hidden" animate="show">
           <motion.div variants={fadeUp} className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-xl bg-amber-glow/10 border border-amber-glow/15">
-              <Lightbulb className="w-5 h-5 text-amber-glow" />
+            <div className="p-2 rounded-xl bg-indigo-600/10 border border-indigo-400/15">
+              <Lightbulb className="w-5 h-5 text-indigo-600" />
             </div>
             <h2 className="font-serif text-2xl md:text-3xl font-bold">
               Key <span className="text-gradient">Concepts</span>
@@ -306,24 +306,24 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
                   CONCEPT_ACCENT_COLORS[i % CONCEPT_ACCENT_COLORS.length]
                 )} />
 
-                <div className="relative p-5 rounded-2xl bg-warm-100 border border-warm-border group-hover:border-transparent group-hover:bg-warm-200 transition-all duration-300 h-full">
+                <div className="relative p-5 rounded-2xl bg-white border border-slate-200 group-hover:border-transparent group-hover:bg-slate-50 transition-all duration-300 h-full">
                   {/* Icon */}
                   <div className={cn(
                     "w-10 h-10 rounded-xl flex items-center justify-center mb-3 transition-all duration-300",
                     "bg-gradient-to-br",
                     CONCEPT_ACCENT_COLORS[i % CONCEPT_ACCENT_COLORS.length],
-                    "border border-warm-border-strong group-hover:shadow-[0_0_20px_rgba(245,166,35,0.15)]"
+                    "border border-slate-300 group-hover:shadow-[0_0_20px_rgba(245,166,35,0.15)]"
                   )}>
-                    <span className="text-amber-glow group-hover:text-amber-bright transition-colors">
+                    <span className="text-indigo-600 group-hover:text-indigo-500 transition-colors">
                       {getIcon(concept.icon_hint)}
                     </span>
                   </div>
 
                   {/* Content */}
-                  <h3 className="text-sm font-semibold text-foreground mb-1.5 group-hover:text-amber-glow transition-colors">
+                  <h3 className="text-sm font-semibold text-slate-900 mb-1.5 group-hover:text-indigo-600 transition-colors">
                     {concept.name}
                   </h3>
-                  <p className="text-xs text-foreground/35 leading-relaxed">
+                  <p className="text-xs text-slate-400 leading-relaxed">
                     {concept.description}
                   </p>
 
@@ -333,7 +333,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
                     animate={hoveredConcept === i ? { opacity: 1, x: 0 } : { opacity: 0, x: -5 }}
                     className="absolute top-5 right-5"
                   >
-                    <ChevronRight className="w-4 h-4 text-amber-glow/60" />
+                    <ChevronRight className="w-4 h-4 text-indigo-600/60" />
                   </motion.div>
                 </div>
               </motion.div>
@@ -345,8 +345,8 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
         {/* ═══ SECTION 3: Learning Roadmap ═══ */}
         <motion.section variants={stagger} initial="hidden" animate="show">
           <motion.div variants={fadeUp} className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-xl bg-sage/10 border border-sage/15">
-              <MapPin className="w-5 h-5 text-sage" />
+            <div className="p-2 rounded-xl bg-emerald-500/10 border border-sage/15">
+              <MapPin className="w-5 h-5 text-emerald-600" />
             </div>
             <h2 className="font-serif text-2xl md:text-3xl font-bold">
               Learning <span className="text-gradient">Roadmap</span>
@@ -355,7 +355,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
 
           <div className="relative ml-5">
             {/* Timeline line */}
-            <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-gradient-to-b from-amber-glow/30 via-sage/20 to-lavender/10" />
+            <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-gradient-to-b from-indigo-600/30 via-sage/20 to-lavender/10" />
 
             {data.subtopics.map((topic, index) => {
               const bloomColor = BLOOM_COLORS[topic.bloom_level] || BLOOM_COLORS[1];
@@ -368,32 +368,32 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
                   className="relative pl-10 pb-8 last:pb-0 group"
                 >
                   {/* Timeline dot */}
-                  <div className="absolute left-[-7px] top-2 w-4 h-4 rounded-full border-2 border-study-900 bg-amber-glow/40 group-hover:bg-amber-glow group-hover:shadow-[0_0_12px_rgba(245,166,35,0.4)] transition-all duration-300" />
+                  <div className="absolute left-[-7px] top-2 w-4 h-4 rounded-full border-2 border-study-900 bg-indigo-600/40 group-hover:bg-indigo-600 group-hover:shadow-[0_0_12px_rgba(245,166,35,0.4)] transition-all duration-300" />
 
                   {/* Step number */}
-                  <div className="absolute left-[-28px] top-6 text-[10px] text-foreground/15 font-bold">
+                  <div className="absolute left-[-28px] top-6 text-[10px] text-slate-900/15 font-bold">
                     {String(index + 1).padStart(2, "0")}
                   </div>
 
                   {/* Card */}
-                  <div className="p-5 rounded-2xl bg-warm-100 border border-warm-border hover:border-amber-glow/30 hover:bg-warm-200 transition-all duration-300 cursor-default group/card">
+                  <div className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400/30 hover:bg-slate-50 transition-all duration-300 cursor-default group/card">
                     <div className="flex items-start justify-between gap-3 mb-2">
-                      <h3 className="text-base font-semibold text-foreground group-hover/card:text-amber-glow transition-colors">
+                      <h3 className="text-base font-semibold text-slate-900 group-hover/card:text-indigo-600 transition-colors">
                         {topic.name}
                       </h3>
                       <span className={cn("text-[10px] px-2 py-0.5 rounded-full border whitespace-nowrap", bloomColor)}>
                         L{topic.bloom_level}: {BLOOM_LABELS[topic.bloom_level]}
                       </span>
                     </div>
-                    <p className="text-sm text-foreground/40 leading-relaxed mb-2">{topic.description}</p>
-                    <p className="text-xs text-foreground/25 italic flex items-center gap-1.5">
-                      <Sparkles className="w-3 h-3 text-amber-glow/40" />
+                    <p className="text-sm text-slate-400 leading-relaxed mb-2">{topic.description}</p>
+                    <p className="text-xs text-slate-300 italic flex items-center gap-1.5">
+                      <Sparkles className="w-3 h-3 text-indigo-600/40" />
                       {topic.why_important}
                     </p>
                     {topic.prerequisites.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-3">
                         {topic.prerequisites.map((prereq) => (
-                          <span key={prereq} className="text-[10px] px-2 py-0.5 rounded-full bg-warm-200 border border-warm-border text-foreground/25">
+                          <span key={prereq} className="text-[10px] px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-slate-300">
                             Requires: {prereq}
                           </span>
                         ))}
@@ -411,7 +411,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
         <motion.section variants={stagger} initial="hidden" animate="show">
           <motion.div variants={fadeUp} className="flex items-center gap-3 mb-6">
             <div className="p-2 rounded-xl bg-lavender/10 border border-lavender/15">
-              <Rocket className="w-5 h-5 text-lavender" />
+              <Rocket className="w-5 h-5 text-violet-500" />
             </div>
             <h2 className="font-serif text-2xl md:text-3xl font-bold">
               Real-World <span className="text-gradient">Applications</span>
@@ -425,21 +425,21 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
                 variants={fadeUp}
                 className="group relative overflow-hidden"
               >
-                <div className="p-5 rounded-2xl bg-warm-100 border border-warm-border hover:border-lavender/30 hover:bg-warm-200 transition-all duration-300 h-full">
+                <div className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-lavender/30 hover:bg-slate-50 transition-all duration-300 h-full">
                   {/* Accent number */}
-                  <span className="absolute top-4 right-4 text-4xl font-black text-foreground/[0.03] group-hover:text-foreground/[0.06] transition-colors font-serif">
+                  <span className="absolute top-4 right-4 text-4xl font-black text-slate-900/[0.03] group-hover:text-slate-900/[0.06] transition-colors font-serif">
                     {String(i + 1).padStart(2, "0")}
                   </span>
 
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-lavender/10 border border-lavender/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Globe className="w-4 h-4 text-lavender" />
+                      <Globe className="w-4 h-4 text-violet-500" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-semibold text-foreground mb-1 group-hover:text-lavender transition-colors">
+                      <h3 className="text-sm font-semibold text-slate-900 mb-1 group-hover:text-violet-500 transition-colors">
                         {app.title}
                       </h3>
-                      <p className="text-xs text-foreground/35 leading-relaxed">{app.description}</p>
+                      <p className="text-xs text-slate-400 leading-relaxed">{app.description}</p>
                     </div>
                   </div>
                 </div>
@@ -457,13 +457,13 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
           className="relative"
         >
           {/* Section glow */}
-          <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-[60%] h-20 bg-gradient-to-r from-amber-glow/8 to-sage/8 blur-[50px] pointer-events-none" />
+          <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-[60%] h-20 bg-gradient-to-r from-indigo-600/8 to-emerald-500/8 blur-[50px] pointer-events-none" />
 
           <motion.div variants={fadeUp} className="text-center mb-8">
             <h2 className="font-serif text-2xl md:text-3xl font-bold mb-2">
               What do you want to <span className="text-gradient">focus on</span>?
             </h2>
-            <p className="text-foreground/30 text-sm">Choose your learning approach to get started</p>
+            <p className="text-slate-400 text-sm">Choose your learning approach to get started</p>
           </motion.div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-3xl mx-auto">
@@ -479,15 +479,15 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
                   className={cn(
                     "relative p-5 rounded-2xl border text-left transition-all duration-300 group overflow-hidden",
                     isSelected
-                      ? "bg-amber-glow/8 border-amber-glow/30 shadow-[0_0_30px_rgba(245,166,35,0.12)]"
-                      : "bg-warm-100 border-warm-border hover:border-warm-border-strong hover:bg-warm-200"
+                      ? "bg-indigo-600/8 border-indigo-400/30 shadow-[0_0_30px_rgba(245,166,35,0.12)]"
+                      : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                   )}
                 >
                   {/* Selected indicator glow */}
                   {isSelected && (
                     <motion.div
                       layoutId="focusGlow"
-                      className="absolute inset-0 bg-gradient-to-br from-amber-glow/5 to-sage/5 rounded-2xl"
+                      className="absolute inset-0 bg-gradient-to-br from-indigo-600/5 to-emerald-500/5 rounded-2xl"
                     />
                   )}
 
@@ -495,13 +495,13 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
                     <div className={cn(
                       "w-10 h-10 rounded-xl flex items-center justify-center mb-3 transition-all duration-300",
                       isSelected
-                        ? "bg-amber-glow/15 border-amber-glow/30 shadow-[0_0_15px_rgba(245,166,35,0.2)]"
-                        : "bg-warm-200 border-warm-border group-hover:bg-warm-300",
+                        ? "bg-indigo-600/15 border-indigo-400/30 shadow-[0_0_15px_rgba(245,166,35,0.2)]"
+                        : "bg-slate-50 border-slate-200 group-hover:bg-slate-100",
                       "border"
                     )}>
                       <span className={cn(
                         "transition-colors",
-                        isSelected ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow/70"
+                        isSelected ? "text-indigo-600" : "text-slate-400 group-hover:text-indigo-600/70"
                       )}>
                         {getIcon(area.icon_hint)}
                       </span>
@@ -509,18 +509,18 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
 
                     <h3 className={cn(
                       "text-sm font-semibold mb-1 transition-colors",
-                      isSelected ? "text-amber-glow" : "text-foreground group-hover:text-foreground"
+                      isSelected ? "text-indigo-600" : "text-slate-900 group-hover:text-slate-900"
                     )}>
                       {area.name}
                     </h3>
-                    <p className="text-xs text-foreground/30 leading-relaxed">{area.description}</p>
+                    <p className="text-xs text-slate-400 leading-relaxed">{area.description}</p>
 
                     {/* Selected check */}
                     {isSelected && (
                       <motion.div
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
-                        className="absolute top-0 right-0 w-5 h-5 rounded-full bg-amber-glow flex items-center justify-center"
+                        className="absolute top-0 right-0 w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center"
                       >
                         <svg className="w-3 h-3 text-study-900" viewBox="0 0 12 12" fill="none">
                           <path d="M2 6L5 9L10 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -551,7 +551,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
             }}
             className={cn(
               "relative group overflow-hidden px-8 py-3.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center gap-2",
-              "bg-gradient-to-r from-amber-glow to-sage text-study-900",
+              "bg-gradient-to-r from-indigo-600 to-emerald-500 text-study-900",
               "hover:shadow-[0_0_30px_rgba(245,166,35,0.3)] hover:scale-[1.02]",
               "active:scale-[0.98]"
             )}
@@ -563,7 +563,7 @@ export default function SubjectExplorer({ subject, onBack, onStartLearning, onSt
 
           <button
             onClick={onStartQuiz}
-            className="px-6 py-3 rounded-xl border border-warm-border hover:border-amber-glow/30 hover:bg-warm-200 transition-all text-sm flex items-center gap-2 text-foreground/60 hover:text-foreground"
+            className="px-6 py-3 rounded-xl border border-slate-200 hover:border-indigo-400/30 hover:bg-slate-50 transition-all text-sm flex items-center gap-2 text-slate-500 hover:text-slate-900"
           >
             <Brain className="w-4 h-4" />
             Take a Quiz First

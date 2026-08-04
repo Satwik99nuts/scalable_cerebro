@@ -45,7 +45,7 @@ export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <div className="w-8 h-8 border-2 border-amber-glow border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -60,13 +60,13 @@ export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: 
         {/* Header */}
         <div className="flex items-center gap-3 mb-8">
           <div className="p-3 rounded-xl bg-lavender/10 border border-lavender/15">
-            <Users className="w-6 h-6 text-lavender" />
+            <Users className="w-6 h-6 text-violet-500" />
           </div>
           <div>
             <h2 className="font-serif text-3xl font-bold">
               Parent & Teacher <span className="text-gradient">Dashboard</span>
             </h2>
-            <p className="text-foreground/40">
+            <p className="text-slate-400">
               Monitoring {profile?.name || "Student"}&apos;s progress in {profile?.current_subject || "Physics"}
             </p>
           </div>
@@ -78,41 +78,41 @@ export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="p-5 rounded-2xl bg-warm-100 border border-warm-border"
+            className="p-5 rounded-2xl bg-white border border-slate-200"
           >
             <div className="flex items-center gap-2 mb-2">
-              <BookCheck className="w-4 h-4 text-sage" />
-              <span className="text-sm text-foreground/40">Topics Mastered</span>
+              <BookCheck className="w-4 h-4 text-emerald-600" />
+              <span className="text-sm text-slate-400">Topics Mastered</span>
             </div>
-            <p className="text-3xl font-bold text-sage">{data?.mastered_topics ?? 0}</p>
+            <p className="text-3xl font-bold text-emerald-600">{data?.mastered_topics ?? 0}</p>
           </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="p-5 rounded-2xl bg-warm-100 border border-warm-border"
+            className="p-5 rounded-2xl bg-white border border-slate-200"
           >
             <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="w-4 h-4 text-amber-glow" />
-              <span className="text-sm text-foreground/40">In Progress</span>
+              <TrendingUp className="w-4 h-4 text-indigo-600" />
+              <span className="text-sm text-slate-400">In Progress</span>
             </div>
-            <p className="text-3xl font-bold text-amber-glow">{data?.in_progress_topics ?? 0}</p>
+            <p className="text-3xl font-bold text-indigo-600">{data?.in_progress_topics ?? 0}</p>
           </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="p-5 rounded-2xl bg-warm-100 border border-warm-border"
+            className="p-5 rounded-2xl bg-white border border-slate-200"
           >
             <div className="flex items-center gap-2 mb-2">
-              <Clock className="w-4 h-4 text-amber-bright" />
-              <span className="text-sm text-foreground/40">Total Study Time</span>
+              <Clock className="w-4 h-4 text-indigo-500" />
+              <span className="text-sm text-slate-400">Total Study Time</span>
             </div>
             <p className="text-3xl font-bold">
               {data?.total_study_time_mins ?? 0}
-              <span className="text-lg text-foreground/30 font-normal ml-1">min</span>
+              <span className="text-lg text-slate-400 font-normal ml-1">min</span>
             </p>
           </motion.div>
 
@@ -120,15 +120,15 @@ export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="p-5 rounded-2xl bg-warm-100 border border-warm-border"
+            className="p-5 rounded-2xl bg-white border border-slate-200"
           >
             <div className="flex items-center gap-2 mb-2">
-              <ShieldCheck className="w-4 h-4 text-lavender" />
-              <span className="text-sm text-foreground/40">Study Streak</span>
+              <ShieldCheck className="w-4 h-4 text-violet-500" />
+              <span className="text-sm text-slate-400">Study Streak</span>
             </div>
-            <p className="text-3xl font-bold text-lavender">
+            <p className="text-3xl font-bold text-violet-500">
               {profile?.study_streak ?? 0}
-              <span className="text-lg text-foreground/30 font-normal ml-1">days</span>
+              <span className="text-lg text-slate-400 font-normal ml-1">days</span>
             </p>
           </motion.div>
         </div>
@@ -138,13 +138,13 @@ export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          className="bg-warm-100 border border-warm-border p-6 rounded-2xl mb-6"
+          className="bg-white border border-slate-200 p-6 rounded-2xl mb-6"
         >
           <h3 className="text-xl font-semibold mb-3 flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-amber-glow" />
+            <TrendingUp className="w-5 h-5 text-indigo-600" />
             Progress Summary
           </h3>
-          <p className="text-foreground/50 leading-relaxed">{data?.summary || "No data available yet."}</p>
+          <p className="text-slate-500 leading-relaxed">{data?.summary || "No data available yet."}</p>
         </motion.div>
 
         {/* Student Info Card */}
@@ -152,32 +152,32 @@ export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 }}
-          className="bg-warm-100 border border-warm-border p-6 rounded-2xl"
+          className="bg-white border border-slate-200 p-6 rounded-2xl"
         >
           <h3 className="text-xl font-semibold mb-4">Student Profile</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p className="text-sm text-foreground/30 mb-1">Name</p>
-              <p className="text-foreground font-medium">{profile?.name || "Student"}</p>
+              <p className="text-sm text-slate-400 mb-1">Name</p>
+              <p className="text-slate-900 font-medium">{profile?.name || "Student"}</p>
             </div>
             <div>
-              <p className="text-sm text-foreground/30 mb-1">Current Subject</p>
-              <p className="text-foreground font-medium">{profile?.current_subject || "N/A"}</p>
+              <p className="text-sm text-slate-400 mb-1">Current Subject</p>
+              <p className="text-slate-900 font-medium">{profile?.current_subject || "N/A"}</p>
             </div>
             <div className="md:col-span-2">
-              <p className="text-sm text-foreground/30 mb-2">Interests</p>
+              <p className="text-sm text-slate-400 mb-2">Interests</p>
               <div className="flex flex-wrap gap-2">
                 {(profile?.interests || []).length > 0 ? (
                   profile!.interests.map((interest) => (
                     <span
                       key={interest}
-                      className="px-3 py-1 text-sm rounded-full bg-lavender/10 border border-lavender/15 text-lavender"
+                      className="px-3 py-1 text-sm rounded-full bg-lavender/10 border border-lavender/15 text-violet-500"
                     >
                       {interest}
                     </span>
                   ))
                 ) : (
-                  <span className="text-foreground/25 text-sm">No interests set</span>
+                  <span className="text-slate-300 text-sm">No interests set</span>
                 )}
               </div>
             </div>

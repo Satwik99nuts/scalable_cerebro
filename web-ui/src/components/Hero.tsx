@@ -7,25 +7,25 @@ import { cn } from "@/lib/utils";
 
 const TOPIC_SUGGESTIONS = [
   {
-    icon: <Brain className="w-5 h-5 text-amber-glow" />,
+    icon: <Brain className="w-5 h-5 text-indigo-600" />,
     title: "Assess My Knowledge",
     description: "Take a diagnostic quiz to find gaps",
     action: "diagnostic quiz",
   },
   {
-    icon: <Lightbulb className="w-5 h-5 text-sage" />,
+    icon: <Lightbulb className="w-5 h-5 text-emerald-600" />,
     title: "Explain a Concept",
     description: "e.g., Newton's Third Law, Photosynthesis",
     action: "explain",
   },
   {
-    icon: <FileText className="w-5 h-5 text-lavender" />,
+    icon: <FileText className="w-5 h-5 text-violet-600" />,
     title: "Review Flashcards",
     description: "Practice your due flashcards today",
     action: "flashcard",
   },
   {
-    icon: <BookOpen className="w-5 h-5 text-amber-bright" />,
+    icon: <BookOpen className="w-5 h-5 text-amber-600" />,
     title: "Continue My Roadmap",
     description: "Resume your personalized learning path",
     action: "learning",
@@ -66,10 +66,7 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleSubjectSubmit();
-    }
+    if (e.key === "Enter") handleSubjectSubmit();
   };
 
   const handleFiles = useCallback((files: FileList | null) => {
@@ -81,7 +78,6 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
     if (onFileUpload) {
       onFileUpload(files);
     } else {
-      // Fallback: upload via the standard endpoint
       const formData = new FormData();
       for (let i = 0; i < files.length; i++) {
         formData.append("files", files[i]);
@@ -114,12 +110,12 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
         transition={{ duration: 0.5, ease: "easeOut" }}
         className="text-center mb-10"
       >
-        <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-black mb-4 tracking-tight">
+        <h1 className="font-[family-name:var(--font-heading)] text-4xl md:text-5xl lg:text-6xl font-bold mb-4 tracking-tight text-slate-900">
           What would you like to{" "}
-          <span className="text-gradient">study</span>
-          <span className="text-gradient">?</span>
+          <span className="text-indigo-600">study</span>
+          <span className="text-indigo-600">?</span>
         </h1>
-        <p className="text-foreground/40 text-lg md:text-xl max-w-2xl mx-auto">
+        <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto">
           Upload your study material or pick a subject to create a personalized learning roadmap.
         </p>
       </motion.div>
@@ -140,8 +136,8 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
           className={cn(
             "relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-300 group min-h-[160px]",
             isDragOver
-              ? "border-amber-glow bg-amber-glow/10 shadow-[0_0_30px_rgba(245,166,35,0.15)]"
-              : "border-warm-border-strong bg-warm-100 hover:border-amber-glow/40 hover:bg-warm-200 hover:shadow-[0_0_20px_rgba(245,166,35,0.08)]"
+              ? "border-indigo-400 bg-indigo-50 shadow-lg shadow-indigo-100/50"
+              : "border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-md hover:shadow-slate-100/50"
           )}
         >
           <input
@@ -154,20 +150,20 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
           />
           <div className={cn(
             "p-3 rounded-xl mb-3 transition-colors",
-            isDragOver ? "bg-amber-glow/20" : "bg-warm-200 group-hover:bg-amber-glow/10"
+            isDragOver ? "bg-indigo-100" : "bg-slate-100 group-hover:bg-indigo-50"
           )}>
-            <Upload className={cn("w-7 h-7 transition-colors", isDragOver ? "text-amber-glow" : "text-foreground/30 group-hover:text-amber-glow")} />
+            <Upload className={cn("w-7 h-7 transition-colors", isDragOver ? "text-indigo-600" : "text-slate-400 group-hover:text-indigo-500")} />
           </div>
-          <p className="text-sm font-medium text-foreground/70 mb-1">Upload Study Material</p>
-          <p className="text-xs text-foreground/30">PDF, TXT, DOCX, MD — drag & drop or click</p>
+          <p className="text-sm font-medium text-slate-700 mb-1">Upload Study Material</p>
+          <p className="text-xs text-slate-400">PDF, TXT, DOCX, MD — drag & drop or click</p>
         </div>
 
         {/* Subject Input */}
-        <div className="flex flex-col items-center justify-center p-8 rounded-2xl border border-warm-border bg-warm-100 min-h-[160px]">
-          <div className="p-3 rounded-xl bg-warm-200 mb-3">
-            <Search className="w-7 h-7 text-foreground/30" />
+        <div className="flex flex-col items-center justify-center p-8 rounded-2xl border border-slate-200 bg-white min-h-[160px]">
+          <div className="p-3 rounded-xl bg-slate-100 mb-3">
+            <Search className="w-7 h-7 text-slate-400" />
           </div>
-          <p className="text-sm font-medium text-foreground/70 mb-3">Or enter a subject</p>
+          <p className="text-sm font-medium text-slate-700 mb-3">Or enter a subject</p>
           <div className="flex w-full gap-2">
             <input
               type="text"
@@ -175,7 +171,7 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
               onChange={(e) => setSubjectInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="e.g., Quantum Physics, Organic Chemistry..."
-              className="flex-1 bg-warm-200 border border-warm-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/25 outline-none focus:border-amber-glow/40 transition-colors"
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 transition-all"
             />
             <button
               onClick={handleSubjectSubmit}
@@ -183,8 +179,8 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
               className={cn(
                 "p-2.5 rounded-xl transition-all duration-300",
                 subjectInput.trim()
-                  ? "bg-gradient-to-br from-amber-glow to-sage text-study-900 shadow-[0_0_15px_rgba(245,166,35,0.25)] hover:shadow-[0_0_20px_rgba(245,166,35,0.4)] hover:scale-105"
-                  : "bg-warm-200 text-foreground/25 cursor-not-allowed"
+                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-200/50 hover:bg-indigo-700 hover:scale-105"
+                  : "bg-slate-100 text-slate-400 cursor-not-allowed"
               )}
             >
               <ArrowRight size={20} strokeWidth={2.5} />
@@ -193,27 +189,27 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
         </div>
       </motion.div>
 
-      {/* Demo Section */ }
+      {/* Demo Section */}
       {isDemo && (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full mb-10 p-6 rounded-2xl bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 text-center"
+          className="w-full mb-10 p-6 rounded-2xl bg-indigo-50 border border-indigo-100 text-center"
         >
-          <h2 className="text-xl font-bold text-amber-50 mb-2">Welcome to the Demo!</h2>
-          <p className="text-foreground/70 mb-4 max-w-xl mx-auto">
-            Try a pre-configured sample session to see CereBRO in action without uploading any documents.
+          <h2 className="text-xl font-[family-name:var(--font-heading)] font-bold text-slate-900 mb-2">Welcome to the Demo!</h2>
+          <p className="text-slate-500 mb-4 max-w-xl mx-auto">
+            Try a pre-configured sample session to see CereBro in action without uploading any documents.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
               onClick={() => onSelectPrompt("I want to study Physics 101 with a focus on 'Newton's Laws'. Give me a comprehensive introduction and guide me through the key concepts step by step.")}
-              className="px-5 py-2.5 rounded-xl bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 font-medium transition-colors border border-amber-500/30"
+              className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 font-medium transition-colors shadow-sm"
             >
               🚀 Start Sample Physics 101 Session
             </button>
             <button
               onClick={() => onSelectPrompt("quiz")}
-              className="px-5 py-2.5 rounded-xl bg-study-800 text-study-300 hover:text-amber-100 hover:bg-study-700 font-medium transition-colors border border-study-700"
+              className="px-5 py-2.5 rounded-xl bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium transition-colors border border-slate-200"
             >
               🎯 Try an Example Quiz
             </button>
@@ -235,16 +231,16 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
             onClick={() => onSelectPrompt(item.title + " " + item.description.toLowerCase())}
             whileHover={{ y: -3, scale: 1.01 }}
             whileTap={{ scale: 0.98 }}
-            className="group relative flex items-center gap-4 p-4 text-left rounded-xl bg-warm-100 hover:bg-warm-200 transition-all border border-warm-border hover:border-warm-border-strong hover:shadow-[0_4px_20px_rgba(245,166,35,0.06)]"
+            className="group relative flex items-center gap-4 p-4 text-left rounded-xl bg-white hover:bg-slate-50 transition-all border border-slate-100 hover:border-slate-200 hover:shadow-md hover:shadow-slate-100/50"
           >
-            <div className="p-2.5 rounded-xl bg-warm-200 border border-warm-border group-hover:border-warm-border-strong transition-colors flex-shrink-0">
+            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 group-hover:border-slate-200 transition-colors flex-shrink-0">
               {item.icon}
             </div>
             <div>
-              <h3 className="text-foreground font-medium text-sm mb-0.5 group-hover:text-amber-glow transition-colors">
+              <h3 className="text-slate-800 font-medium text-sm mb-0.5 group-hover:text-indigo-600 transition-colors">
                 {item.title}
               </h3>
-              <p className="text-xs text-foreground/35 line-clamp-1">
+              <p className="text-xs text-slate-400 line-clamp-1">
                 {item.description}
               </p>
             </div>

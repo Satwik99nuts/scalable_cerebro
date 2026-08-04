@@ -2,72 +2,86 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
 @plugin "@tailwindcss/typography";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-serif: var(--font-merriweather), Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-heading: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* Warm Study Aura — Deep Background */
-  --color-study-950: #0B1120;   /* Deepest navy */
-  --color-study-900: #0F1623;   /* Primary background */
-  --color-study-800: #162032;   /* Elevated surface */
-  --color-study-700: #1E2A42;   /* Card hover */
+  /* ── Clean White Study Theme ─────────────────────────────── */
 
-  /* Warm Amber/Gold Accents */
-  --color-amber-glow: #F5A623;
-  --color-amber-bright: #FFCB57;
-  --color-amber-soft: #FFE4A0;
+  /* Backgrounds */
+  --color-study-950: #F8FAFC;   /* Page background */
+  --color-study-900: #FFFFFF;   /* Primary surface */
+  --color-study-800: #F1F5F9;   /* Elevated card / sidebar */
+  --color-study-700: #E2E8F0;   /* Hover / border */
+  --color-study-600: #CBD5E1;   /* Muted elements */
+  --color-study-500: #94A3B8;   /* Placeholder text */
+  --color-study-400: #64748B;   /* Secondary text */
+  --color-study-300: #475569;   /* Body text */
+  --color-study-200: #334155;   /* Strong text */
+  --color-study-100: #1E293B;   /* Heading text */
 
-  /* Sage / Study Green */
-  --color-sage: #7CB98B;
-  --color-sage-bright: #A3D9A5;
-  --color-sage-deep: #4A8B5C;
+  /* Primary Accent — Indigo/Violet */
+  --color-accent: #6366F1;
+  --color-accent-light: #818CF8;
+  --color-accent-lighter: #C7D2FE;
+  --color-accent-bg: #EEF2FF;
+  --color-accent-dark: #4F46E5;
+
+  /* Legacy aliases — maps old amber tokens to new accent */
+  --color-amber-glow: #6366F1;
+  --color-amber-bright: #818CF8;
+  --color-amber-soft: #C7D2FE;
+
+  /* Success — Emerald */
+  --color-sage: #10B981;
+  --color-sage-bright: #34D399;
+  --color-sage-deep: #059669;
 
   /* Soft Lavender */
   --color-lavender: #A78BFA;
   --color-lavender-soft: #C4B5FD;
 
-  /* Warm Tinted Surfaces */
-  --color-warm-100: rgba(255, 248, 235, 0.03);
-  --color-warm-200: rgba(255, 248, 235, 0.05);
-  --color-warm-300: rgba(255, 248, 235, 0.08);
+  /* Surface tints */
+  --color-warm-100: rgba(99, 102, 241, 0.03);
+  --color-warm-200: rgba(99, 102, 241, 0.05);
+  --color-warm-300: rgba(99, 102, 241, 0.08);
+  --color-warm-400: rgba(99, 102, 241, 0.12);
 
   /* Borders */
-  --color-warm-border: rgba(255, 248, 235, 0.08);
-  --color-warm-border-strong: rgba(255, 248, 235, 0.15);
+  --color-warm-border: #E2E8F0;
+  --color-warm-border-strong: #CBD5E1;
 
-  /* Legacy aliases — prevents build errors in components not yet migrated */
-  --color-electric-blue: #F5A623;
+  /* Legacy aliases */
+  --color-electric-blue: #6366F1;
   --color-electric-purple: #A78BFA;
-  --color-deep-indigo: #7CB98B;
-  --color-space-900: #0F1623;
-  --color-space-800: #162032;
-  --color-space-700: #1E2A42;
-  --color-glass-100: rgba(255, 248, 235, 0.03);
-  --color-glass-200: rgba(255, 248, 235, 0.05);
-  --color-glass-300: rgba(255, 248, 235, 0.08);
-  --color-glass-border: rgba(255, 248, 235, 0.08);
-  --color-glass-border-strong: rgba(255, 248, 235, 0.15);
-  --color-electric-indigo: #F5A623;
+  --color-deep-indigo: #10B981;
+  --color-space-900: #FFFFFF;
+  --color-space-800: #F1F5F9;
+  --color-space-700: #E2E8F0;
+  --color-glass-100: rgba(99, 102, 241, 0.03);
+  --color-glass-200: rgba(99, 102, 241, 0.05);
+  --color-glass-300: rgba(99, 102, 241, 0.08);
+  --color-glass-border: #E2E8F0;
+  --color-glass-border-strong: #CBD5E1;
+  --color-electric-indigo: #6366F1;
 }
 
 body {
-  background-color: var(--background);
-  background-image: radial-gradient(ellipse at top center, #1a2540 0%, #0F1623 60%, #0B1120 100%);
-  background-attachment: fixed;
+  background-color: #F8FAFC;
   font-family: var(--font-sans);
+  color: #1E293B;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
 }
 
-/* Hide scrollbar globally on html/body to prevent blank right-edge strip */
+/* Hide scrollbar globally */
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
@@ -77,30 +91,30 @@ html, body {
   scrollbar-width: none;
 }
 
-/* Study Aura Utilities */
+/* ── Utilities ─────────────────────────────────────────────── */
 @layer utilities {
   .glass-panel {
-    @apply bg-warm-100 backdrop-blur-xl border border-warm-border shadow-[0_8px_32px_rgba(0,0,0,0.25)] rounded-2xl;
+    @apply bg-white/80 backdrop-blur-xl border border-study-700 shadow-sm rounded-2xl;
   }
 
   .glass-button {
-    @apply bg-warm-200 backdrop-blur-lg border border-warm-border hover:bg-warm-300 hover:border-warm-border-strong transition-all duration-300 shadow-[0_4px_16px_rgba(0,0,0,0.15)];
+    @apply bg-white border border-study-700 hover:bg-study-800 hover:border-study-600 transition-all duration-300 shadow-sm;
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-glow via-amber-bright to-sage;
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-accent via-accent-light to-sage;
   }
 
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
   .scrollbar-hide {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
-/* ── Enhanced Animations for Subject Explorer ───────────────────────── */
+/* ── Animations ────────────────────────────────────────────── */
 
 @keyframes gradient-rotate {
   0% { background-position: 0% 50%; }
@@ -115,8 +129,8 @@ html, body {
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 15px rgba(245, 166, 35, 0.1); }
-  50% { box-shadow: 0 0 30px rgba(245, 166, 35, 0.25); }
+  0%, 100% { box-shadow: 0 0 15px rgba(99, 102, 241, 0.08); }
+  50% { box-shadow: 0 0 30px rgba(99, 102, 241, 0.15); }
 }
 
 @keyframes shimmer {
@@ -145,9 +159,9 @@ html, body {
 .animate-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(245, 166, 35, 0) 0%,
-    rgba(245, 166, 35, 0.06) 50%,
-    rgba(245, 166, 35, 0) 100%
+    rgba(99, 102, 241, 0) 0%,
+    rgba(99, 102, 241, 0.04) 50%,
+    rgba(99, 102, 241, 0) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 3s ease-in-out infinite;
@@ -157,13 +171,11 @@ html, body {
   animation: fade-in-up 0.5s ease-out forwards;
 }
 
-/* Glow accent line — used as section dividers */
 .glow-line {
   height: 1px;
-  background: linear-gradient(to right, transparent, rgba(245, 166, 35, 0.2), transparent);
+  background: linear-gradient(to right, transparent, rgba(99, 102, 241, 0.15), transparent);
 }
 
-/* Perspective tilt on hover for bento cards */
 .bento-tilt {
   transition: transform 0.3s ease;
 }
@@ -171,8 +183,9 @@ html, body {
   transform: perspective(800px) rotateX(2deg) rotateY(-2deg) scale(1.02);
 }
 
+/* ── Theme tokens (shadcn compatibility) ───────────────────── */
 @theme inline {
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-heading);
   --font-sans: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -215,72 +228,38 @@ html, body {
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --background: #F8FAFC;
+  --foreground: #1E293B;
+  --card: #FFFFFF;
+  --card-foreground: #1E293B;
+  --popover: #FFFFFF;
+  --popover-foreground: #1E293B;
+  --primary: #6366F1;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #1E293B;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #EEF2FF;
+  --accent-foreground: #4F46E5;
+  --destructive: #EF4444;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #6366F1;
+  --chart-1: #6366F1;
+  --chart-2: #A78BFA;
+  --chart-3: #10B981;
+  --chart-4: #F59E0B;
+  --chart-5: #EC4899;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #1E293B;
+  --sidebar-primary: #6366F1;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EEF2FF;
+  --sidebar-accent-foreground: #4F46E5;
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: #6366F1;
 }
 
 @layer base {
