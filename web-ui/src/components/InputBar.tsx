@@ -14,9 +14,11 @@ interface InputBarProps {
   onDocumentToggle: (doc: string | null) => void;
   isSpeaking?: boolean;
   onStopSpeaking?: () => void;
+  isDemo?: boolean;
+  onDemoLockTrigger?: () => void;
 }
 
-export default function InputBar({ onSendMessage, isGenerating, onStop, attachedDocuments, onDocumentToggle, isSpeaking, onStopSpeaking }: InputBarProps) {
+export default function InputBar({ onSendMessage, isGenerating, onStop, attachedDocuments, onDocumentToggle, isSpeaking, onStopSpeaking, isDemo, onDemoLockTrigger }: InputBarProps) {
   const [text, setText] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -104,6 +106,11 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
   }, []);
 
   const toggleVoice = () => {
+    if (isDemo && onDemoLockTrigger) {
+      onDemoLockTrigger();
+      return;
+    }
+
     if (!recognitionRef.current) {
       alert("Speech Recognition is not supported in this browser. Try Chrome or Edge.");
       return;
@@ -187,6 +194,10 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
   };
 
   const triggerFileUpload = () => {
+    if (isDemo && onDemoLockTrigger) {
+      onDemoLockTrigger();
+      return;
+    }
     fileInputRef.current?.click();
   };
 
@@ -261,8 +272,14 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          className="w-full max-h-[200px] min-h-[56px] bg-transparent resize-none outline-none text-foreground placeholder:text-foreground/25 px-5 pt-4 pb-2 text-[15px] leading-relaxed scrollbar-hide"
+          onClick={() => {
+            if (isDemo && onDemoLockTrigger) {
+              onDemoLockTrigger();
+            }
+          }}
+          readOnly={isDemo}
+          placeholder={isDemo ? "Log in to ask a question..." : placeholder}
+          className={`w-full max-h-[200px] min-h-[56px] bg-transparent resize-none outline-none text-foreground placeholder:text-foreground/25 px-5 pt-4 pb-2 text-[15px] leading-relaxed scrollbar-hide ${isDemo ? 'cursor-pointer' : ''}`}
           rows={1}
         />
 

@@ -26,7 +26,7 @@ const getMasteryLabel = (score: number) => {
   return "Not Started";
 };
 
-export default function Dashboard({ isDemo = false }: { isDemo?: boolean }) {
+export default function Dashboard({ isDemo = false, onDemoLockTrigger }: { isDemo?: boolean; onDemoLockTrigger?: () => void; }) {
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [loading, setLoading] = useState(true);
   const [documents, setDocuments] = useState<string[]>([]);

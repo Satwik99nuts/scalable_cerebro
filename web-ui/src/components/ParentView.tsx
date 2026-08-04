@@ -19,7 +19,7 @@ interface StudentProfile {
   study_streak: number;
 }
 
-export default function ParentView() {
+export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: () => void }) {
   const [data, setData] = useState<ParentData | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);

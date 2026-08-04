@@ -12,6 +12,7 @@ import DiagnosticQuiz from "@/components/DiagnosticQuiz";
 import LearningPath from "@/components/LearningPath";
 import ParentView from "@/components/ParentView";
 import SubjectExplorer from "@/components/SubjectExplorer";
+import DemoLockModal from "@/components/DemoLockModal";
 import InteractiveWhiteboard, { DrawAction } from "@/components/InteractiveWhiteboard";
 import { useChatWebSocket } from "@/hooks/useChatWebSocket";
 import { API_BASE } from "@/lib/api";
@@ -37,6 +38,7 @@ function HomeContent() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [exploringSubject, setExploringSubject] = useState("");
   const [whiteboardOpen, setWhiteboardOpen] = useState(false);
+  const [showDemoLock, setShowDemoLock] = useState(false);
 
   const [whiteboardActions, setWhiteboardActions] = useState<DrawAction[]>([]);
 
@@ -127,11 +129,27 @@ function HomeContent() {
     if (sessionId) setRefreshTrigger(prev => prev + 1);
   }, [sessionId]);
 
-  const handleSend = useCallback((text: string) => {
+  const handleSendMessage = useCallback((text: string) => {
+    if (isDemo) {
+      setShowDemoLock(true);
+      return;
+    }
     sendMessage(text);
-  }, [sendMessage]);
+  }, [sendMessage, isDemo]);
+
+  const handleDocumentToggle = useCallback((name: string | null) => {
+    if (isDemo) {
+      setShowDemoLock(true);
+      return;
+    }
+    toggleDocument(name);
+  }, [toggleDocument, isDemo]);
 
   const handleFileUpload = useCallback(async (files: FileList) => {
+    if (isDemo) {
+      setShowDemoLock(true);
+      return;
+    }
     const formData = new FormData();
     for (let i = 0; i < files.length; i++) {
       formData.append("files", files[i]);
@@ -152,7 +170,7 @@ function HomeContent() {
     } catch {
       alert("Upload failed — is the backend running?");
     }
-  }, [attachedDocuments, toggleDocument]);
+  }, [attachedDocuments, toggleDocument, isDemo]);
 
   const handleExportChat = useCallback(() => {
     if (messages.length === 0) {
@@ -180,13 +198,13 @@ function HomeContent() {
       case "dashboard":
         return (
           <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <Dashboard isDemo={isDemo} />
+            <Dashboard isDemo={isDemo} onDemoLockTrigger={() => setShowDemoLock(true)} />
           </motion.div>
         );
       case "flashcards":
         return (
           <motion.div key="flashcards" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <FlashcardView isDemo={isDemo} />
+            <FlashcardView isDemo={isDemo} onDemoLockTrigger={() => setShowDemoLock(true)} />
           </motion.div>
         );
       case "learning-path":
@@ -197,14 +215,14 @@ function HomeContent() {
               onTopicSelect={(topic, documentName) => {
                 setCurrentView("chat");
                 if (documentName && !attachedDocuments.includes(documentName)) {
-                  toggleDocument(documentName);
+                  handleDocumentToggle(documentName);
                 }
                 
                 // Track backend progress
                 fetch(`${API_BASE}/dashboard/mastery/increment?topic_id=${encodeURIComponent(topic)}`, { method: "POST" })
                   .catch(e => console.error("Failed to increment mastery", e));
                   
-                setTimeout(() => handleSend(`Teach me about: ${topic}.`), 100);
+                setTimeout(() => handleSendMessage(`Teach me about: ${topic}.`), 100);
               }} 
             />
           </motion.div>
@@ -212,13 +230,13 @@ function HomeContent() {
       case "quiz":
         return (
           <motion.div key="quiz" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <DiagnosticQuiz />
+            <DiagnosticQuiz onDemoLockTrigger={() => setShowDemoLock(true)} />
           </motion.div>
         );
       case "parent":
         return (
           <motion.div key="parent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <ParentView />
+            <ParentView onDemoLockTrigger={() => setShowDemoLock(true)} />
           </motion.div>
         );
       case "subject-explore":
@@ -237,7 +255,7 @@ function HomeContent() {
               onStartLearning={(subject, focus) => {
                 setCurrentView("chat");
                 setTimeout(() => {
-                  handleSend(`I want to study ${subject} with a focus on "${focus}". Give me a comprehensive introduction and guide me through the key concepts step by step.`);
+                  handleSendMessage(`I want to study ${subject} with a focus on "${focus}". Give me a comprehensive introduction and guide me through the key concepts step by step.`);
                 }, 100);
               }}
               onStartQuiz={() => setCurrentView("quiz")}
@@ -258,12 +276,13 @@ function HomeContent() {
             >
               <Hero 
                 isDemo={isDemo}
+                onDemoLockTrigger={() => setShowDemoLock(true)}
                 onSelectPrompt={(prompt) => {
                   const p = prompt.toLowerCase();
                   if (p.includes("quiz")) setCurrentView("quiz");
                   else if (p.includes("flashcard")) setCurrentView("flashcards");
                   else if (p.includes("learning") || p.includes("roadmap")) setCurrentView("learning-path");
-                  else handleSend(prompt);
+                  else handleSendMessage(prompt);
                 }} 
                 onFileUpload={handleFileUpload}
                 onExploreSubject={handleExploreSubject}
@@ -291,10 +310,17 @@ function HomeContent() {
       
       <Sidebar 
         isDemo={isDemo}
-        onNewChat={() => { clearChat(); setCurrentView("chat"); }} 
+        onNewChat={() => { 
+          if (isDemo) {
+            setShowDemoLock(true);
+            return;
+          }
+          clearChat(); 
+          setCurrentView("chat"); 
+        }} 
         onOpenHistory={() => setIsHistoryModalOpen(true)} 
         onExportChat={handleExportChat} 
-        onSelectDocument={toggleDocument} 
+        onSelectDocument={handleDocumentToggle} 
         onSelectSession={(id) => { loadSession(id); setCurrentView("chat"); }}
         currentView={currentView}
         onSelectView={(view) => {
@@ -340,13 +366,15 @@ function HomeContent() {
               </div>
             )}
             <InputBar
-              onSendMessage={handleSend}
+              onSendMessage={handleSendMessage}
               isGenerating={isGenerating}
               onStop={stopGeneration}
               attachedDocuments={attachedDocuments}
-              onDocumentToggle={toggleDocument}
+              onDocumentToggle={handleDocumentToggle}
               isSpeaking={isSpeaking}
               onStopSpeaking={stopSpeaking}
+              isDemo={isDemo}
+              onDemoLockTrigger={() => setShowDemoLock(true)}
             />
           </div>
         )}

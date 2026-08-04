@@ -22,7 +22,7 @@ interface QuizData {
 
 type QuizPhase = "intro" | "loading" | "quiz" | "review" | "results";
 
-export default function DiagnosticQuiz() {
+export default function DiagnosticQuiz({ onDemoLockTrigger }: { onDemoLockTrigger?: () => void }) {
   const [phase, setPhase] = useState<QuizPhase>("intro");
   const [quiz, setQuiz] = useState<QuizData | null>(null);
   const [currentQ, setCurrentQ] = useState(0);

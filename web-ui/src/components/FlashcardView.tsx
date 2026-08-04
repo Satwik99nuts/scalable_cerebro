@@ -30,14 +30,20 @@ const QUESTION_TYPES = [
   { key: "tricky", label: "Tricky", icon: HelpCircle, desc: "Thought-provoking" },
 ];
 
-export default function FlashcardView({ isDemo = false }: { isDemo?: boolean }) {
+interface FlashcardViewProps {
+  selectedDoc?: string;
+  isDemo?: boolean;
+  onDemoLockTrigger?: () => void;
+}
+
+export default function FlashcardView({ selectedDoc: propSelectedDoc, isDemo = false, onDemoLockTrigger }: FlashcardViewProps) {
   const [cards, setCards] = useState<FlashcardData[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState<number | null>(null);
   const [documents, setDocuments] = useState<string[]>([]);
-  const [selectedDoc, setSelectedDoc] = useState<string>("");
+  const [selectedDoc, setSelectedDoc] = useState<string>(propSelectedDoc || "");
   const [generating, setGenerating] = useState(false);
 
   // Generation options
@@ -93,6 +99,11 @@ export default function FlashcardView({ isDemo = false }: { isDemo?: boolean }) 
   };
 
   const handleGenerate = async () => {
+    if (isDemo && onDemoLockTrigger) {
+      onDemoLockTrigger();
+      return;
+    }
+
     if (!selectedDoc) return;
     if (cardCount > FREE_LIMIT) {
       setShowUpgradeModal(true);

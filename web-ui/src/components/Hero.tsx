@@ -45,12 +45,16 @@ const itemVariants = {
   show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } },
 };
 
-export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, isDemo }: { onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void, isDemo?: boolean }) {
+export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, isDemo, onDemoLockTrigger }: { onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void, isDemo?: boolean, onDemoLockTrigger?: () => void }) {
   const [subjectInput, setSubjectInput] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubjectSubmit = () => {
+    if (isDemo && onDemoLockTrigger) {
+      onDemoLockTrigger();
+      return;
+    }
     if (subjectInput.trim()) {
       if (onExploreSubject) {
         onExploreSubject(subjectInput.trim());
@@ -69,6 +73,10 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
   };
 
   const handleFiles = useCallback((files: FileList | null) => {
+    if (isDemo && onDemoLockTrigger) {
+      onDemoLockTrigger();
+      return;
+    }
     if (!files || files.length === 0) return;
     if (onFileUpload) {
       onFileUpload(files);
@@ -89,7 +97,7 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
         })
         .catch(() => alert("Upload failed — is the backend running?"));
     }
-  }, [onFileUpload]);
+  }, [onFileUpload, isDemo, onDemoLockTrigger]);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
