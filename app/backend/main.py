@@ -542,36 +542,40 @@ async def get_parent_view(db: Session = Depends(get_db)):
 # ── Chat Session Management ──────────────────────────────────────────────────
 
 @app.get("/sessions")
-async def get_sessions():
-    """Returns all chat sessions metadata."""
+async def get_sessions(request: Request):
+    """Returns chat sessions for the authenticated user only."""
+    user_id = request.headers.get("X-User-Id") or None
     from app.memory.storage import list_sessions
-    return {"sessions": list_sessions()}
+    return {"sessions": list_sessions(user_id=user_id)}
 
 @app.get("/sessions/{session_id}")
-async def get_session(session_id: str):
+async def get_session(session_id: str, request: Request):
     """Returns a specific chat session with its messages."""
+    user_id = request.headers.get("X-User-Id") or None
     from app.memory.storage import load_session
-    session = load_session(session_id)
+    session = load_session(session_id, user_id=user_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
     return session
 
 @app.delete("/sessions/{session_id}")
-async def delete_chat_session(session_id: str):
+async def delete_chat_session(session_id: str, request: Request):
     """Deletes a chat session."""
+    user_id = request.headers.get("X-User-Id") or None
     from app.memory.storage import delete_session
-    delete_session(session_id)
+    delete_session(session_id, user_id=user_id)
     return {"status": "success"}
 
 @app.put("/sessions/{session_id}")
 async def rename_chat_session(session_id: str, request: Request):
     """Renames a chat session."""
+    user_id = request.headers.get("X-User-Id") or None
     data = await request.json()
     new_title = data.get("title")
     if not new_title:
         raise HTTPException(status_code=400, detail="Title is required")
     from app.memory.storage import rename_session
-    rename_session(session_id, new_title)
+    rename_session(session_id, new_title, user_id=user_id)
     return {"status": "success"}
 
 
@@ -607,6 +611,7 @@ async def study_group_stream(websocket: WebSocket):
             question = data.get("question", "")
             history = data.get("history", [])
             session_id = data.get("session_id")
+            user_id = data.get("user_id") or None
             attached_documents = data.get("attached_documents") or []
 
             if not question:
@@ -700,7 +705,7 @@ async def study_group_stream(websocket: WebSocket):
                 full_messages = [MemMessage(role=m["role"], content=m["content"]) for m in history]
                 full_messages.append(MemMessage(role="user", content=question))
                 full_messages.append(MemMessage(role="assistant", content=combined_response))
-                save_session(session_id, title, full_messages)
+                save_session(session_id, title, full_messages, user_id=user_id)
 
                 await websocket.send_text(_json.dumps({"type": "session_meta", "session_id": session_id}))
             except Exception as e:
@@ -725,6 +730,7 @@ async def chat_stream(websocket: WebSocket):
             question = data.get("question", "")
             history = data.get("history", [])
             session_id = data.get("session_id")
+            user_id = data.get("user_id") or None
             # Support both single-doc (legacy) and multi-doc selection
             attached_documents = data.get("attached_documents") or []
             if not attached_documents:
@@ -775,7 +781,7 @@ async def chat_stream(websocket: WebSocket):
                 full_messages.append(Message(role="user", content=question))
                 full_messages.append(Message(role="assistant", content=response_text))
                 
-                save_session(session_id, title, full_messages)
+                save_session(session_id, title, full_messages, user_id=user_id)
                 
                 # Let the UI know what the session_id is string
                 import json

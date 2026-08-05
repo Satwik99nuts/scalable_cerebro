@@ -1,6 +1,6 @@
 """
 Chat session storage — ChatGPT-style.
-Each conversation is saved as its own JSON file in chat_sessions/.
+Each conversation is saved as its own JSON file in chat_sessions/<user_id>/.
 Files are named by session UUID and contain a title + messages.
 """
 import json
@@ -16,16 +16,23 @@ from app.memory.models import Message
 log = get_logger("storage")
 
 SESSIONS_DIR = "chat_sessions"
+ANONYMOUS_USER = "anonymous"
 
 
-def _ensure_dir() -> None:
-    os.makedirs(SESSIONS_DIR, exist_ok=True)
+def _user_dir(user_id: Optional[str] = None) -> str:
+    """Returns the directory for a given user's sessions."""
+    uid = (user_id or ANONYMOUS_USER).strip() or ANONYMOUS_USER
+    return os.path.join(SESSIONS_DIR, uid)
+
+
+def _ensure_dir(user_id: Optional[str] = None) -> None:
+    os.makedirs(_user_dir(user_id), exist_ok=True)
 
 
 # ── Session file helpers ────────────────────────────────────────────────────
 
-def session_path(session_id: str) -> str:
-    return os.path.join(SESSIONS_DIR, f"{session_id}.json")
+def session_path(session_id: str, user_id: Optional[str] = None) -> str:
+    return os.path.join(_user_dir(user_id), f"{session_id}.json")
 
 
 def new_session_id() -> str:
@@ -34,10 +41,9 @@ def new_session_id() -> str:
 
 def _make_title(first_user_message: str) -> str:
     """Generate a short, readable title from the first user message."""
-    # Strip special chars, trim to ~50 chars
     clean = re.sub(r"[^\w\s]", "", first_user_message).strip()
     words = clean.split()
-    title = " ".join(words[:8])          # first 8 words
+    title = " ".join(words[:8])
     if len(title) > 50:
         title = title[:47] + "…"
     return title.title() if title else "Untitled Chat"
@@ -45,14 +51,15 @@ def _make_title(first_user_message: str) -> str:
 
 # ── Save / load ──────────────────────────────────────────────────────────────
 
-def save_session(session_id: str, title: str, messages: List[Message], attached_document: Optional[str] = None) -> None:
+def save_session(session_id: str, title: str, messages: List[Message], attached_document: Optional[str] = None, user_id: Optional[str] = None) -> None:
     """Save the full session (title + messages + docs) to its JSON file."""
-    _ensure_dir()
+    _ensure_dir(user_id)
     data = {
         "id":         session_id,
         "title":      title,
         "updated_at": datetime.now().isoformat(),
         "attached_document": attached_document,
+        "user_id":    user_id or ANONYMOUS_USER,
         "messages":   [{"role": m.role, "content": m.content} for m in messages],
     }
     try:
@@ -62,22 +69,22 @@ def save_session(session_id: str, title: str, messages: List[Message], attached_
             from app.backend.storage import supabase
             if supabase:
                 supabase.storage.from_("cerebro-docs").upload(
-                    path=f"chat_sessions/{session_id}.json",
+                    path=f"chat_sessions/{user_id or ANONYMOUS_USER}/{session_id}.json",
                     file=json_data.encode("utf-8"),
                     file_options={"cache-control": "3600", "upsert": "true"}
                 )
                 log.info("Saved session %s to Supabase cloud.", session_id)
-        
+
         # Always save locally as fallback/cache
-        with open(session_path(session_id), "w", encoding="utf-8") as f:
+        with open(session_path(session_id, user_id), "w", encoding="utf-8") as f:
             f.write(json_data)
     except Exception as e:
         log.error("Failed to save session %s: %s", session_id, e)
 
 
-def load_session(session_id: str) -> Optional[dict]:
+def load_session(session_id: str, user_id: Optional[str] = None) -> Optional[dict]:
     """Load a session dict {id, title, updated_at, messages: [Message]}."""
-    path = session_path(session_id)
+    path = session_path(session_id, user_id)
     if not os.path.exists(path):
         return None
     try:
@@ -94,14 +101,15 @@ def load_session(session_id: str) -> Optional[dict]:
         return None
 
 
-def list_sessions() -> List[dict]:
-    """Return all sessions sorted newest-first. Each entry: {id, title, updated_at}."""
-    _ensure_dir()
+def list_sessions(user_id: Optional[str] = None) -> List[dict]:
+    """Return sessions for a specific user sorted newest-first."""
+    user_dir = _user_dir(user_id)
+    os.makedirs(user_dir, exist_ok=True)
     results = []
-    for fname in os.listdir(SESSIONS_DIR):
+    for fname in os.listdir(user_dir):
         if not fname.endswith(".json"):
             continue
-        path = os.path.join(SESSIONS_DIR, fname)
+        path = os.path.join(user_dir, fname)
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
@@ -117,16 +125,17 @@ def list_sessions() -> List[dict]:
     return results
 
 
-def delete_session(session_id: str) -> None:
-    path = session_path(session_id)
+def delete_session(session_id: str, user_id: Optional[str] = None) -> None:
+    path = session_path(session_id, user_id)
     try:
         if os.path.exists(path):
             os.remove(path)
     except Exception as e:
         log.error("Failed to delete session %s: %s", session_id, e)
 
-def rename_session(session_id: str, new_title: str) -> None:
-    path = session_path(session_id)
+
+def rename_session(session_id: str, new_title: str, user_id: Optional[str] = None) -> None:
+    path = session_path(session_id, user_id)
     if not os.path.exists(path):
         return
     try:

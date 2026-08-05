@@ -79,7 +79,7 @@ export function useChatWebSocket() {
     setStudyGroupMode((prev) => !prev);
   }, []);
 
-  const sendMessage = useCallback((text: string) => {
+  const sendMessage = useCallback((text: string, userId?: string) => {
     if (!text.trim() || isGenerating) return;
 
     const newUserMsg: Message = { id: Date.now().toString(), role: "user", content: text };
@@ -111,6 +111,7 @@ export function useChatWebSocket() {
               history: history,
               session_id: sessionId,
               attached_documents: attachedDocuments,
+              user_id: userId || null,
             })
           );
           return currentMessages;

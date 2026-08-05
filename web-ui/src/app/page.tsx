@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { BookOpen, Brain, Users, Sparkles, Upload, BarChart3, ArrowRight, GraduationCap } from 'lucide-react';
+import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -24,35 +26,43 @@ const features = [
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white text-slate-900 overflow-y-auto font-[family-name:var(--font-body)]">
+    <div className="min-h-screen bg-background text-foreground overflow-y-auto font-[family-name:var(--font-body)]">
       {/* Navbar */}
-      <nav className="w-full px-6 md:px-12 py-4 flex justify-between items-center bg-white/80 backdrop-blur-lg sticky top-0 z-50 border-b border-slate-100">
+      <nav className="w-full px-6 md:px-12 py-4 flex justify-between items-center bg-card/80 backdrop-blur-lg sticky top-0 z-50 border-b border-border">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-md shadow-indigo-200">
-            <GraduationCap className="w-5 h-5 text-white" />
+          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-md">
+            <GraduationCap className="w-5 h-5 text-primary-foreground" />
           </div>
-          <span className="font-[family-name:var(--font-heading)] font-bold text-xl tracking-tight text-slate-900">CereBro</span>
+          <span className="font-[family-name:var(--font-heading)] font-bold text-xl tracking-tight text-foreground">CereBro</span>
         </Link>
-        <div className="flex gap-3">
-          <Link href="/app?demo=true" className="px-5 py-2.5 text-sm font-medium rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all">
+        <div className="flex items-center gap-3">
+          <ThemeToggle className="mr-2" />
+          <Link href="/app?demo=true" className="px-5 py-2.5 text-sm font-medium rounded-xl text-study-500 hover:text-study-200 hover:bg-study-800 transition-all">
             Try Demo
           </Link>
-          <Link href="/login" className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-sm shadow-indigo-200">
-            Log In
-          </Link>
+          <SignedIn>
+            <Link href="/app" className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-sm">
+              Go to App
+            </Link>
+          </SignedIn>
+          <SignedOut>
+            <Link href="/login" className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-sm">
+              Log In
+            </Link>
+          </SignedOut>
         </div>
       </nav>
 
       {/* Hero */}
       <section className="relative px-6 md:px-12 pt-24 pb-20 max-w-5xl mx-auto flex flex-col items-center text-center">
         {/* Soft gradient blob */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-br from-indigo-100/60 via-violet-100/40 to-transparent blur-[80px] rounded-full pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-br from-primary/30 via-accent/20 to-transparent blur-[80px] rounded-full pointer-events-none" />
 
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-sm font-medium mb-8"
+          className="relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-8"
         >
           <Sparkles className="w-4 h-4" />
           Your AI-powered study companion
@@ -65,14 +75,14 @@ export default function LandingPage() {
           className="relative text-5xl md:text-6xl lg:text-7xl font-[family-name:var(--font-heading)] font-bold tracking-tight mb-6 leading-[1.1]"
         >
           Study smarter,{" "}
-          <span className="text-indigo-600">not harder.</span>
+          <span className="text-primary">not harder.</span>
         </motion.h1>
 
         <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="relative text-lg md:text-xl text-slate-500 max-w-2xl mb-10 leading-relaxed"
+          className="relative text-lg md:text-xl text-study-400 max-w-2xl mb-10 leading-relaxed"
         >
           Upload your documents and notes. CereBro creates personalized learning paths, flashcards, quizzes, and an interactive tutor — all tailored to you.
         </motion.p>
@@ -83,11 +93,11 @@ export default function LandingPage() {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="relative flex flex-col sm:flex-row gap-3"
         >
-          <Link href="/login" className="group px-7 py-3.5 text-base font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200/50 flex items-center gap-2">
+          <Link href="/login" className="group px-7 py-3.5 text-base font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-lg flex items-center gap-2">
             Get Started Free
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
-          <Link href="/app?demo=true" className="px-7 py-3.5 text-base font-semibold rounded-xl bg-white text-slate-700 hover:bg-slate-50 transition-all border border-slate-200 shadow-sm">
+          <Link href="/app?demo=true" className="px-7 py-3.5 text-base font-semibold rounded-xl bg-card text-card-foreground hover:bg-study-800 transition-all border border-border shadow-sm">
             Try the Demo
           </Link>
         </motion.div>
@@ -102,8 +112,8 @@ export default function LandingPage() {
           transition={{ duration: 0.5 }}
           className="text-center mb-14"
         >
-          <h2 className="text-3xl md:text-4xl font-[family-name:var(--font-heading)] font-bold text-slate-900 mb-3">Everything you need to ace it</h2>
-          <p className="text-slate-500 text-lg">A complete study ecosystem powered by AI.</p>
+          <h2 className="text-3xl md:text-4xl font-[family-name:var(--font-heading)] font-bold text-foreground mb-3">Everything you need to ace it</h2>
+          <p className="text-study-400 text-lg">A complete study ecosystem powered by AI.</p>
         </motion.div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -115,13 +125,13 @@ export default function LandingPage() {
               whileInView="visible"
               viewport={{ once: true }}
               variants={fadeUp}
-              className="group p-6 rounded-2xl bg-white border border-slate-100 hover:border-slate-200 hover:shadow-lg hover:shadow-slate-100/50 transition-all duration-300 cursor-default"
+              className="group p-6 rounded-2xl bg-card border border-border hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 cursor-default"
             >
               <div className={`w-11 h-11 rounded-xl ${feat.color} flex items-center justify-center mb-4`}>
                 <feat.icon className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-[family-name:var(--font-heading)] font-semibold text-slate-900 mb-2">{feat.title}</h3>
-              <p className="text-slate-500 text-sm leading-relaxed">{feat.desc}</p>
+              <h3 className="text-lg font-[family-name:var(--font-heading)] font-semibold text-card-foreground mb-2">{feat.title}</h3>
+              <p className="text-study-400 text-sm leading-relaxed">{feat.desc}</p>
             </motion.div>
           ))}
         </div>
@@ -137,12 +147,12 @@ export default function LandingPage() {
             transition={{ duration: 0.6 }}
             className="flex-1"
           >
-            <h2 className="text-3xl md:text-4xl font-[family-name:var(--font-heading)] font-bold text-slate-900 mb-5">
+            <h2 className="text-3xl md:text-4xl font-[family-name:var(--font-heading)] font-bold text-foreground mb-5">
               Powered by your{" "}
-              <span className="text-indigo-600">own documents</span>
+              <span className="text-primary">own documents</span>
             </h2>
-            <p className="text-lg text-slate-500 mb-6 leading-relaxed">
-              CereBro uses <strong className="text-slate-700">Retrieval-Augmented Generation</strong> to anchor every answer directly to your source material. No hallucinations — just facts from your notes.
+            <p className="text-lg text-study-400 mb-6 leading-relaxed">
+              CereBro uses <strong className="text-study-200">Retrieval-Augmented Generation</strong> to anchor every answer directly to your source material. No hallucinations — just facts from your notes.
             </p>
             <ul className="space-y-4">
               {[
@@ -158,10 +168,10 @@ export default function LandingPage() {
                   transition={{ delay: i * 0.1 + 0.2, duration: 0.4 }}
                   className="flex items-start gap-3"
                 >
-                  <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0 mt-0.5 text-sm font-bold">✓</div>
+                  <div className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5 text-sm font-bold">✓</div>
                   <div>
-                    <span className="font-semibold text-slate-800">{item.label}:</span>{" "}
-                    <span className="text-slate-500">{item.desc}</span>
+                    <span className="font-semibold text-study-200">{item.label}:</span>{" "}
+                    <span className="text-study-400">{item.desc}</span>
                   </div>
                 </motion.li>
               ))}
@@ -173,19 +183,19 @@ export default function LandingPage() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="flex-1 w-full bg-slate-50 rounded-2xl border border-slate-200 p-6 shadow-sm"
+            className="flex-1 w-full bg-study-800 rounded-2xl border border-study-700 p-6 shadow-sm"
           >
             <div className="space-y-3">
-              <div className="h-3 w-1/3 bg-slate-200 rounded-full" />
-              <div className="h-3 w-3/4 bg-slate-200 rounded-full" />
-              <div className="h-3 w-2/3 bg-slate-200 rounded-full" />
-              <div className="my-5 border-t border-slate-200" />
+              <div className="h-3 w-1/3 bg-study-700 rounded-full" />
+              <div className="h-3 w-3/4 bg-study-700 rounded-full" />
+              <div className="h-3 w-2/3 bg-study-700 rounded-full" />
+              <div className="my-5 border-t border-study-700" />
               <div className="flex gap-3">
-                <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                  <Brain className="w-4 h-4 text-indigo-600" />
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Brain className="w-4 h-4 text-primary" />
                 </div>
-                <div className="flex-1 bg-white rounded-xl p-4 border border-slate-100 text-sm text-slate-600">
-                  <span className="text-indigo-500 font-mono text-xs mb-1.5 block">📄 Lecture_Notes.pdf — Page 4</span>
+                <div className="flex-1 bg-card rounded-xl p-4 border border-border text-sm text-study-400">
+                  <span className="text-primary font-mono text-xs mb-1.5 block">📄 Lecture_Notes.pdf — Page 4</span>
                   &quot;According to your document, the mitochondria is the powerhouse of the cell because...&quot;
                 </div>
               </div>
@@ -201,11 +211,11 @@ export default function LandingPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="p-10 rounded-3xl bg-gradient-to-br from-indigo-50 to-violet-50 border border-indigo-100"
+          className="p-10 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20"
         >
-          <h2 className="text-2xl md:text-3xl font-[family-name:var(--font-heading)] font-bold text-slate-900 mb-3">Ready to level up your studying?</h2>
-          <p className="text-slate-500 mb-6">Join thousands of students who study smarter with CereBro.</p>
-          <Link href="/login" className="inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200/50">
+          <h2 className="text-2xl md:text-3xl font-[family-name:var(--font-heading)] font-bold text-foreground mb-3">Ready to level up your studying?</h2>
+          <p className="text-study-400 mb-6">Join thousands of students who study smarter with CereBro.</p>
+          <Link href="/login" className="inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-lg shadow-primary/25">
             Start Learning Free
             <ArrowRight className="w-4 h-4" />
           </Link>
@@ -213,7 +223,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="px-6 md:px-12 py-8 border-t border-slate-100 text-center text-slate-400 text-sm">
+      <footer className="px-6 md:px-12 py-8 border-t border-border text-center text-study-500 text-sm">
         <p>CereBro is an AI study companion. Like all AI, it can make mistakes. Always verify critical information.</p>
       </footer>
     </div>
