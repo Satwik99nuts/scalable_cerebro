@@ -96,7 +96,7 @@ export default function LandingPage() {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="relative flex flex-col sm:flex-row gap-3"
         >
-          <Link href="/login" className="group px-7 py-3.5 text-base font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-lg flex items-center gap-2">
+          <Link href="/sign-up" className="group px-7 py-3.5 text-base font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-lg flex items-center gap-2">
             Get Started Free
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
@@ -218,7 +218,7 @@ export default function LandingPage() {
         >
           <h2 className="text-2xl md:text-3xl font-[family-name:var(--font-heading)] font-bold text-foreground mb-3">Ready to level up your studying?</h2>
           <p className="text-study-400 mb-6">Join thousands of students who study smarter with CereBro.</p>
-          <Link href="/login" className="inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-lg shadow-primary/25">
+          <Link href="/sign-up" className="inline-flex items-center gap-2 px-7 py-3.5 text-base font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-lg shadow-primary/25">
             Start Learning Free
             <ArrowRight className="w-4 h-4" />
           </Link>
