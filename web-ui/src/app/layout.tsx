@@ -1,3 +1,4 @@
+import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Space_Grotesk, DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -25,7 +26,6 @@ export const metadata: Metadata = {
   description: "AI-powered personalized study companion. Upload documents, explore subjects, and build deep understanding with adaptive learning paths.",
 };
 
-import { ClerkProvider } from '@clerk/nextjs'
 import { ThemeProvider } from '@/components/ThemeProvider';
 
 export default function RootLayout({

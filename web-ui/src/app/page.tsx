@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { BookOpen, Brain, Users, Sparkles, Upload, BarChart3, ArrowRight, GraduationCap } from 'lucide-react';
-import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, Show, UserButton } from '@clerk/nextjs';
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const fadeUp = {
@@ -40,16 +40,19 @@ export default function LandingPage() {
           <Link href="/app?demo=true" className="px-5 py-2.5 text-sm font-medium rounded-xl text-study-500 hover:text-study-200 hover:bg-study-800 transition-all">
             Try Demo
           </Link>
-          <SignedIn>
+          <Show when="signed-in">
             <Link href="/app" className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-sm">
               Go to App
             </Link>
-          </SignedIn>
-          <SignedOut>
-            <Link href="/login" className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-sm">
-              Log In
-            </Link>
-          </SignedOut>
+            <UserButton />
+          </Show>
+          <Show when="signed-out">
+            <SignInButton mode="modal">
+              <button className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-sm">
+                Log In
+              </button>
+            </SignInButton>
+          </Show>
         </div>
       </nav>
 

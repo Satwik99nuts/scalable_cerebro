@@ -16,10 +16,10 @@ import DemoLockModal from "@/components/DemoLockModal";
 import InteractiveWhiteboard, { DrawAction } from "@/components/InteractiveWhiteboard";
 import { useChatWebSocket } from "@/hooks/useChatWebSocket";
 import { API_BASE } from "@/lib/api";
-import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
 import { Suspense } from "react";
+import { useUser } from "@clerk/nextjs";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function Home() {
   return (

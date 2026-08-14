@@ -3,11 +3,10 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, MessageSquare, BookOpen, FileText, ChevronRight, ChevronLeft, GraduationCap, Pencil, Brain, BarChart3, Layers, Users, Clock, Sparkles } from "lucide-react";
-import { UserButton, useUser } from "@clerk/nextjs";
 import { API_BASE } from "@/lib/api";
+import { useUser, UserButton } from "@clerk/nextjs";
 import { ThemeToggle } from "./ThemeToggle";
 import { useTheme } from "./ThemeProvider";
-import { dark } from "@clerk/themes";
 import { cn } from "@/lib/utils";
 import DocumentModal from "./DocumentModal";
 
@@ -50,8 +49,8 @@ export default function Sidebar({
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
-  const { user } = useUser();
   const { theme } = useTheme();
+  const { user } = useUser();
 
   useEffect(() => {
     const saved = localStorage.getItem("cerebro_user_name");
@@ -63,7 +62,11 @@ export default function Sidebar({
     const fetchRecent = async () => {
       try {
         const headers: HeadersInit = {};
-        if (user?.id) headers["X-User-Id"] = user.id;
+        if (user?.id) {
+          headers["X-User-Id"] = user.id;
+        } else {
+          headers["X-User-Id"] = "guest";
+        }
         const res = await fetch(`${API_BASE}/sessions`, { signal: controller.signal, headers });
         const data = await res.json();
         const sessions: RecentChat[] = data.sessions || [];
@@ -75,7 +78,7 @@ export default function Sidebar({
     fetchRecent();
     const interval = setInterval(fetchRecent, 30000);
     return () => { controller.abort(); clearInterval(interval); };
-  }, [refreshTrigger, user?.id]);
+  }, [refreshTrigger]);
 
   const handleNameSave = () => {
     const trimmed = userName.trim();
@@ -236,38 +239,20 @@ export default function Sidebar({
       {/* Footer Profile */}
       <div className="p-3 border-t border-study-700">
         <div className="w-full flex items-center gap-3 p-2 rounded-xl">
-          {isDemo ? (
             <>
-              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <span className="font-bold text-primary text-sm">G</span>
+              <div className="flex items-center justify-center flex-shrink-0">
+                <UserButton />
               </div>
               {!isCollapsed && (
-                <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
+                <div className="flex-1 min-w-0 flex items-center justify-between gap-2 pl-2">
                   <div className="flex flex-col">
-                    <span className="text-sm font-semibold text-study-200 truncate">Guest User</span>
-                    <span className="text-[10px] font-bold text-primary uppercase tracking-widest mt-0.5">Demo Mode</span>
+                    <span className="text-sm font-semibold text-study-200 truncate">{user?.fullName || "User"}</span>
+                    <span className="text-[10px] font-bold text-primary uppercase tracking-widest mt-0.5">Online</span>
                   </div>
                   <ThemeToggle />
                 </div>
               )}
             </>
-          ) : (
-            <div className="flex w-full items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <UserButton appearance={{ 
-                  baseTheme: theme === "dark" ? dark : undefined,
-                  elements: { userButtonAvatarBox: "w-9 h-9" } 
-                }} />
-                {!isCollapsed && (
-                  <div className="flex flex-col">
-                    <span className="text-sm font-semibold text-study-200 truncate">My Account</span>
-                    <span className="text-[10px] text-study-400 mt-0.5">Manage Profile</span>
-                  </div>
-                )}
-              </div>
-              {!isCollapsed && <ThemeToggle />}
-            </div>
-          )}
         </div>
       </div>
 
