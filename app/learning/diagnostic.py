@@ -3,6 +3,9 @@ from typing import List, Dict, Any
 from pydantic import BaseModel, Field
 from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
+from app.logger import get_logger
+
+log = get_logger("learning.diagnostic")
 
 class DiagnosticQuestion(BaseModel):
     id: str = Field(description="Unique string ID for the question, e.g., 'q1'")
@@ -49,8 +52,7 @@ async def generate_diagnostic_quiz(subject: str, topics: List[Dict[str, Any]]) -
         "3. Do NOT wrap the JSON in markdown code blocks or any other key."
     )
 
-    if False:
-        return DiagnosticQuizOutput(subject=subject, questions=[])
+
 
     try:
         completion = await gateway_acompletion(
@@ -75,7 +77,7 @@ async def generate_diagnostic_quiz(subject: str, topics: List[Dict[str, Any]]) -
         return DiagnosticQuizOutput(**data)
         
     except Exception as e:
-        print(f"Error generating diagnostic quiz: {e}")
+        log.error("Error generating diagnostic quiz: %s", e)
         return DiagnosticQuizOutput(subject=subject, questions=[])
 
 def analyze_diagnostic_results(results: List[Dict[str, Any]], all_topics: List[str]) -> Dict[str, float]:

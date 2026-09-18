@@ -11,6 +11,7 @@ from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_API_KEY, GROQ_MODEL
 from app.logger import get_logger
 from app.prompts.loader import load_prompt
+from app.rag import retrieve_context
 
 from app.tools.query_rewriter import rewrite_query
 

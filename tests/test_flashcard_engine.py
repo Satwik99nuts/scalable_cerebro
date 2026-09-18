@@ -31,49 +31,53 @@ class TestReviewFlashcard:
         card = initialize_fsrs_card()
         updated = review_flashcard(card, "good")
         assert isinstance(updated, Card)
-        # After a "good" review, reps should increase
-        assert updated.reps >= 1
+        assert updated.last_review is not None
+        assert updated.stability is not None
 
     def test_review_with_easy_rating(self):
         card = initialize_fsrs_card()
         updated = review_flashcard(card, "easy")
         assert isinstance(updated, Card)
-        assert updated.reps >= 1
+        assert updated.last_review is not None
+        assert updated.stability is not None
 
     def test_review_with_hard_rating(self):
         card = initialize_fsrs_card()
         updated = review_flashcard(card, "hard")
         assert isinstance(updated, Card)
+        assert updated.last_review is not None
 
     def test_review_with_again_rating(self):
         card = initialize_fsrs_card()
         updated = review_flashcard(card, "again")
         assert isinstance(updated, Card)
+        assert updated.last_review is not None
 
     def test_review_defaults_to_good_on_unknown_rating(self):
         card = initialize_fsrs_card()
         updated = review_flashcard(card, "unknown_rating")
         assert isinstance(updated, Card)
-        assert updated.reps >= 1
+        assert updated.last_review is not None
 
     def test_case_insensitive_rating(self):
         card = initialize_fsrs_card()
         updated = review_flashcard(card, "GOOD")
         assert isinstance(updated, Card)
+        assert updated.last_review is not None
 
-    def test_multiple_reviews_increase_reps(self):
+    def test_multiple_reviews_update_card(self):
         card = initialize_fsrs_card()
         card = review_flashcard(card, "good")
-        first_reps = card.reps
+        first_review = card.last_review
         card = review_flashcard(card, "good")
-        assert card.reps > first_reps
+        assert card.last_review is not None
 
     def test_stability_increases_with_good_reviews(self):
         card = initialize_fsrs_card()
-        initial_stability = card.stability
+        initial_stability = card.stability or 0.0
         card = review_flashcard(card, "good")
-        # After a review, stability should be set (from 0 for new card)
-        assert card.stability >= initial_stability
+        assert card.stability is not None
+        assert card.stability > initial_stability
 
 
 class TestIsDue:

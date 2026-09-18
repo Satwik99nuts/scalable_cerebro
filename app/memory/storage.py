@@ -86,10 +86,31 @@ def load_session(session_id: str, user_id: Optional[str] = None) -> Optional[dic
     """Load a session dict {id, title, updated_at, messages: [Message]}."""
     path = session_path(session_id, user_id)
     if not os.path.exists(path):
-        return None
+        from app.config import SUPABASE_URL
+        if SUPABASE_URL:
+            from app.backend.storage import download_file_from_cloud
+            try:
+                cloud_path = f"chat_sessions/{user_id or ANONYMOUS_USER}/{session_id}.json"
+                file_io = download_file_from_cloud(cloud_path)
+                data = json.loads(file_io.read().decode("utf-8"))
+                # Save locally for future use
+                _ensure_dir(user_id)
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2, ensure_ascii=False)
+            except Exception as e:
+                log.warning("Could not find session %s in cloud: %s", session_id, e)
+                return None
+        else:
+            return None
+    else:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception as e:
+            log.error("Failed to load local session %s: %s", session_id, e)
+            return None
+            
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
         data["messages"] = [
             Message(role=m["role"], content=m["content"])
             for m in data.get("messages", [])
@@ -148,14 +169,4 @@ def rename_session(session_id: str, new_title: str, user_id: Optional[str] = Non
         log.error("Failed to rename session %s: %s", session_id, e)
 
 
-# ── Legacy shim — keep old code from crashing during transition ─────────────
-HISTORY_FILE = "chat_history.json"
 
-def save_history(messages):  # noqa – legacy shim, do nothing
-    pass
-
-def load_history():          # noqa – legacy shim, always return empty
-    return []
-
-def clear_history_file():    # noqa – legacy shim
-    pass

@@ -3,6 +3,9 @@ from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
 from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
+from app.logger import get_logger
+
+log = get_logger("learning.adaptive_quiz")
 
 class AdaptiveQuestion(BaseModel):
     id: str = Field(description="Unique string ID for the question")
@@ -51,7 +54,7 @@ async def generate_adaptive_question(context: AdaptiveQuizContext) -> Optional[A
         return AdaptiveQuestion(**data)
         
     except Exception as e:
-        print(f"Error generating adaptive question: {e}")
+        log.error("Error generating adaptive question: %s", e)
         return None
 
 def update_mastery(current_mastery: float, question_difficulty: float, is_correct: bool) -> float:

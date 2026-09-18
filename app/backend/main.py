@@ -102,19 +102,19 @@ async def delete_document(filename: str):
         log.error("Failed to delete document '%s': %s", filename, e)
         raise HTTPException(status_code=500, detail=str(e))
 
-# ── Voice Assistant Endpoints (Mocks) ──────────────────────────────────────────
+# ── Voice Assistant Endpoints (STUB) ──────────────────────────────────────────
 
 @app.get("/voice/status")
 async def get_voice_status():
-    return {"listening": False}
+    return {"listening": False, "status": "not_implemented"}
 
 @app.post("/voice/start")
 async def start_voice():
-    return {"status": "success"}
+    return {"status": "not_implemented"}
 
 @app.post("/voice/stop")
 async def stop_voice():
-    return {"status": "success"}
+    return {"status": "not_implemented"}
 
 @app.websocket("/voice/ws")
 async def voice_ws_mock(websocket: WebSocket):
@@ -175,6 +175,27 @@ async def start_diagnostic(filename: str | None = None, db: Session = Depends(ge
     quiz = await generate_diagnostic_quiz(data["subject"], data["topics"])
     return quiz
 
+def _update_streak_and_time(student, db: Session, minutes=5):
+    from datetime import datetime, timezone
+    if student:
+        now = datetime.now(timezone.utc)
+        student.total_study_time = (student.total_study_time or 0) + minutes
+        
+        if not student.last_study_date:
+            student.study_streak = 1
+        else:
+            last = student.last_study_date
+            if last.tzinfo is None:
+                last = last.replace(tzinfo=timezone.utc)
+            delta = now.date() - last.date()
+            if delta.days == 1:
+                student.study_streak = (student.study_streak or 0) + 1
+            elif delta.days > 1:
+                student.study_streak = 1
+        
+        student.last_study_date = now
+        db.commit()
+
 @app.post("/diagnostic/submit")
 async def submit_diagnostic(request: Request, filename: str | None = None, db: Session = Depends(get_db)):
     from app.learning.diagnostic import analyze_diagnostic_results
@@ -202,6 +223,7 @@ async def submit_diagnostic(request: Request, filename: str | None = None, db: S
         current_mastery.update(mastery)
         student.mastery_scores = current_mastery
         student.current_subject = data["subject"]
+        _update_streak_and_time(student, db, minutes=10)
         db.commit()
     
     return {"status": "success", "mastery_updated": mastery}
@@ -254,8 +276,7 @@ async def explore_subject(request: SubjectExploreRequest):
         except Exception:
             pass
 
-    if False:
-        raise HTTPException(status_code=503, detail="LLM service unavailable")
+
 
     prompt = f"""You are an expert educator and curriculum designer. A student wants to explore and understand the subject: "{subject}".
 
@@ -362,6 +383,7 @@ async def submit_quiz(request: Request, db: Session = Depends(get_db)):
         mastery_dict = dict(student.mastery_scores or {})
         mastery_dict[topic_name] = new_mastery
         student.mastery_scores = mastery_dict
+        _update_streak_and_time(student, db, minutes=2)
         db.commit()
         return {"status": "success", "new_mastery": new_mastery}
         
@@ -486,6 +508,8 @@ async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_
     db_card.lapses = updated_fsrs_card.lapses
     db_card.last_review = updated_fsrs_card.last_review
     
+    student = db.query(Student).first()
+    _update_streak_and_time(student, db, minutes=1)
     db.commit()
     return {"status": "success", "next_due": db_card.due_date.isoformat()}
 

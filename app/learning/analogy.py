@@ -1,6 +1,9 @@
 from typing import List
 from app.backend.gateway import gateway_acompletion
 from app.config import GROQ_MODEL
+from app.logger import get_logger
+
+log = get_logger("learning.analogy")
 
 async def explain_with_analogy(concept: str, interests: List[str]) -> str:
     """
@@ -19,8 +22,7 @@ async def explain_with_analogy(concept: str, interests: List[str]) -> str:
         "3. Don't sound generic; be creative and conversational."
     )
 
-    if False:
-        return f"(Mock Analogy: {concept} is like a process in {primary_interest}...)"
+
 
     try:
         completion = await gateway_acompletion(
@@ -35,5 +37,5 @@ async def explain_with_analogy(concept: str, interests: List[str]) -> str:
         return completion.choices[0].message.content.strip()
         
     except Exception as e:
-        print(f"Error generating analogy: {e}")
+        log.error("Error generating analogy: %s", e)
         return f"Sorry, I couldn't generate an analogy for '{concept}' right now."

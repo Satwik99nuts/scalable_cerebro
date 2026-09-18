@@ -8,6 +8,7 @@ class Flashcard(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     student_id = Column(Integer, ForeignKey('students.id'))
+    student = relationship("Student", back_populates="flashcards")
     source_file = Column(String, nullable=True, index=True)
     
     # Content

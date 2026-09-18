@@ -68,9 +68,7 @@ async def generate_flashcards_from_text(
         text = text[:3000]
         log.info("Text truncated to 3000 chars for LLM generation")
 
-    if False:
-        log.error("Groq client not initialized. Check GROQ_API_KEY.")
-        return []
+
 
     max_retries = 2
     for attempt in range(max_retries + 1):
@@ -127,11 +125,7 @@ def review_flashcard(card: Card, rating: str) -> Card:
     
     fsrs_rating = rating_map.get(rating.lower(), Rating.Good)
     
-    # schedule returns a dict of Card objects for each possible Rating
-    scheduling_cards = f.review(card, fsrs_rating)
-    
-    # We select the specific rating we need
-    updated_card = scheduling_cards[fsrs_rating].card
+    updated_card, _ = f.review_card(card, fsrs_rating)
     return updated_card
 
 def is_due(card: Card, now: datetime | None = None) -> bool:

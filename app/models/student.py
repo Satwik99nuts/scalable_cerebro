@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, JSON, DateTime
+from sqlalchemy.orm import relationship
 from datetime import datetime
 from .database import Base
 
@@ -22,6 +23,9 @@ class Student(Base):
     study_streak = Column(Integer, default=0)
     total_study_time = Column(Integer, default=0) # in seconds or minutes
     last_study_date = Column(DateTime, nullable=True)
+
+    # Relationships
+    flashcards = relationship("Flashcard", back_populates="student", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<Student(name={self.name}, streak={self.study_streak})>"

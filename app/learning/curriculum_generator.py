@@ -46,9 +46,7 @@ async def generate_curriculum(subject: str) -> Dict[str, Any]:
             
     log.info("Generating dynamic curriculum for: %s", subject)
     
-    if False:
-        log.error("No Groq client available for curriculum generation.")
-        return FALLBACK_ROADMAP
+
 
     prompt = f"""
     You are an expert curriculum designer. The student has requested to study the following subject: "{subject}".
@@ -109,8 +107,7 @@ async def generate_curriculum_from_document(filename: str) -> Dict[str, Any]:
             log.warning("Failed to load existing syllabus for file %s: %s", filename, e)
 
     log.info("Generating dynamic curriculum for file: %s", filename)
-    if False:
-        return FALLBACK_ROADMAP
+
 
     try:
         from app.rag import vector_store

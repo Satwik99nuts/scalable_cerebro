@@ -23,11 +23,14 @@ def ingest_document_task(self, cloud_filename: str, original_filename: str):
             
         # Run synchronous chunker code on the temp file
         log.info(f"Task {self.request.id}: Extracting text from temp file...")
-        chunks_added = ingest(temp_path, original_filename=original_filename)
+        try:
+            chunks_added = ingest(temp_path, original_filename=original_filename)
+        finally:
+            # Cleanup temp file reliably
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
         
-        # Cleanup temp file
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
+
             
         if chunks_added == -1:
             return {"status": "error", "reason": "scanned_image_no_text"}

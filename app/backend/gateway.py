@@ -23,7 +23,7 @@ def initialize_router() -> Router:
     
     # Primary Model (Groq)
     if GROQ_API_KEY:
-        model_name = GROQ_MODEL if GROQ_MODEL.startswith("groq/") else f"groq/{GROQ_MODEL}"
+        model_name = GROQ_MODEL if (GROQ_MODEL.startswith("groq/") or "/" in GROQ_MODEL) else f"groq/{GROQ_MODEL}"
         model_list.append({
             "model_name": "primary-model",
             "litellm_params": {
