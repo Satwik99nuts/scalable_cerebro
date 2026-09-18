@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Paperclip, Mic, StopCircle, ArrowUp, FileText, X, ChevronDown } from "lucide-react";
+import { Plus, Mic, StopCircle, ArrowUp, FileText, X, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { API_BASE, safeFetch } from "@/lib/api";
 
@@ -220,14 +220,14 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
     ? `Ask about ${attachedDocuments[0]}...`
     : attachedDocuments.length > 1
     ? `Ask across ${attachedDocuments.length} selected documents...`
-    : "Ask CereBro about your study material...";
+    : "Write a message...";
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 pb-6 pt-2 relative">
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="relative flex flex-col w-full rounded-3xl glass-panel bg-card/80 focus-within:ring-1 focus-within:ring-primary/30 focus-within:bg-card transition-all duration-300"
+        className="relative flex flex-col w-full rounded-[1.5rem] bg-card border border-border shadow-sm focus-within:border-primary/50 transition-all duration-300"
       >
         {/* Selected Document Chips */}
         <AnimatePresence>
@@ -267,23 +267,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
           )}
         </AnimatePresence>
 
-        <textarea
-          ref={textareaRef}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onClick={() => {
-            if (isDemo && onDemoLockTrigger) {
-              onDemoLockTrigger();
-            }
-          }}
-          readOnly={isDemo}
-          placeholder={isDemo ? "Log in to ask a question..." : placeholder}
-          className={`w-full max-h-[200px] min-h-[56px] bg-transparent resize-none outline-none text-foreground placeholder:text-muted-foreground px-5 pt-4 pb-2 text-[15px] leading-relaxed scrollbar-hide ${isDemo ? 'cursor-pointer' : ''}`}
-          rows={1}
-        />
-
-        <div className="flex items-center justify-between px-3 pb-3">
+        <div className="flex items-end gap-2 px-3 py-2 w-full">
           {/* Hidden File Input — multiple enabled */}
           <input
             type="file"
@@ -294,34 +278,70 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
             multiple
           />
 
-          {/* Left Action Icons */}
-          <div className="flex items-center gap-1.5">
+          {/* Left Action Icon (+) */}
+          <div className="shrink-0 pb-[6px]">
             <ActionIconButton
-              icon={<Paperclip size={18} className={isUploading ? "animate-bounce text-indigo-600" : ""} />}
+              icon={<Plus size={22} className={isUploading ? "animate-bounce text-primary" : ""} />}
               tooltip="Attach Study Material"
               onClick={triggerFileUpload}
               disabled={isUploading}
             />
+          </div>
+
+          <textarea
+            ref={textareaRef}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={handleKeyDown}
+            onClick={() => {
+              if (isDemo && onDemoLockTrigger) {
+                onDemoLockTrigger();
+              }
+            }}
+            readOnly={isDemo}
+            placeholder={isDemo ? "Log in to ask a question..." : placeholder}
+            className={`flex-1 max-h-[200px] min-h-[44px] bg-transparent resize-none outline-none text-foreground placeholder:text-muted-foreground pt-[10px] pb-[10px] text-[15px] leading-relaxed scrollbar-hide ${isDemo ? 'cursor-pointer' : ''}`}
+            rows={1}
+          />
+
+          {/* Right Action Icons */}
+          <div className="flex items-center gap-0.5 shrink-0 pb-[6px]">
+            
+            {isSpeaking && onStopSpeaking && (
+              <button
+                onClick={onStopSpeaking}
+                className="p-2 rounded-full text-red-500 hover:bg-red-500/10 transition-all flex items-center gap-1"
+                title="Stop Audio"
+              >
+                <StopCircle size={20} />
+              </button>
+            )}
+            
+            <button
+              onClick={toggleVoice}
+              className={`p-2 rounded-full transition-all duration-300 ${
+                isRecording
+                  ? "text-red-500 hover:bg-red-500/10 animate-pulse"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              }`}
+              title="Toggle Voice Assistant"
+            >
+              <Mic size={20} />
+            </button>
 
             {/* Document Scope Picker */}
             <div className="relative" ref={docPickerRef}>
               <button
                 onClick={() => { setShowDocPicker(!showDocPicker); }}
                 className={cn(
-                  "p-2 rounded-xl transition-colors flex items-center gap-1",
+                  "p-2 rounded-full transition-colors flex items-center gap-1",
                   attachedDocuments.length > 0
                     ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-primary hover:bg-muted"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
                 title="Select Documents to Query"
               >
-                <FileText size={18} />
-                {attachedDocuments.length > 0 && (
-                  <span className="text-[10px] font-bold tabular-nums">
-                    {attachedDocuments.length}
-                  </span>
-                )}
-                <ChevronDown size={12} />
+                <ChevronDown size={20} />
               </button>
 
               <AnimatePresence>
@@ -330,7 +350,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                     initial={{ opacity: 0, y: 5, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                    className="absolute bottom-full left-0 mb-2 w-72 max-h-64 overflow-y-auto glass-panel bg-popover border border-border rounded-xl shadow-2xl p-2 z-50"
+                    className="absolute bottom-full right-0 mb-2 w-72 max-h-64 overflow-y-auto glass-panel bg-popover border border-border rounded-xl shadow-2xl p-2 z-50"
                   >
                     {/* Clear all option */}
                     <button
@@ -375,51 +395,25 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                 )}
               </AnimatePresence>
             </div>
-            
-            {isSpeaking && onStopSpeaking && (
-              <button
-                onClick={onStopSpeaking}
-                className="p-2 ml-1 rounded-xl text-red-400 hover:text-white hover:bg-red-500/20 shadow-[0_0_15px_rgba(239,68,68,0.3)] animate-bounce transition-all bg-red-500/10 flex items-center gap-1"
-                title="Stop Audio"
-              >
-                <StopCircle size={18} />
-                <span className="text-xs font-semibold pr-1 hidden sm:inline">Stop Audio</span>
-              </button>
-            )}
-            
-            <button
-              onClick={toggleVoice}
-              className={`p-2 rounded-xl transition-all duration-300 ${
-                isRecording
-                  ? "bg-red-500/20 text-red-500 hover:bg-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.3)] animate-pulse"
-                  : "text-muted-foreground hover:text-primary hover:bg-muted"
-              }`}
-              title="Toggle Voice Assistant"
-            >
-              <Mic size={18} />
-            </button>
-          </div>
 
-          {/* Right Send/Stop Button */}
-          <div>
             {isGenerating ? (
               <button
                 onClick={onStop}
-                className="w-9 h-9 rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20 hover:text-red-400 flex items-center justify-center transition-all border border-red-500/20"
+                className="p-2 ml-1 rounded-full text-foreground hover:bg-muted/50 transition-all"
               >
-                <StopCircle size={20} />
+                <StopCircle size={20} fill="currentColor" className="text-foreground" />
               </button>
             ) : (
               <button
                 onClick={handleSend}
                 disabled={!text.trim()}
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ${
+                className={`w-9 h-9 ml-1 rounded-full flex items-center justify-center transition-all duration-300 ${
                   text.trim()
-                    ? "bg-primary text-primary-foreground shadow-md hover:shadow-lg hover:scale-105 opacity-100 cursor-pointer"
-                    : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
+                    ? "bg-foreground text-background hover:scale-105 opacity-100 cursor-pointer"
+                    : "bg-muted text-muted-foreground/30 cursor-not-allowed opacity-50 hidden"
                 }`}
               >
-                <ArrowUp size={20} strokeWidth={2.5} />
+                <ArrowUp size={18} strokeWidth={2.5} />
               </button>
             )}
           </div>
@@ -448,8 +442,8 @@ function ActionIconButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "p-2 rounded-xl transition-colors",
-        disabled ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-primary hover:bg-muted"
+        "p-2 rounded-full transition-colors",
+        disabled ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
       )}
       title={tooltip}
     >
