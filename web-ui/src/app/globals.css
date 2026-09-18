@@ -263,49 +263,49 @@ html, body {
 }
 
 .dark {
-  --background: #111814;
-  --foreground: #E4E7E5;
-  --card: #1A241F;
-  --card-foreground: #E4E7E5;
-  --popover: #1A241F;
-  --popover-foreground: #E4E7E5;
-  --primary: #4E876B;
-  --primary-foreground: #FFFFFF;
-  --secondary: #232B28;
-  --secondary-foreground: #E4E7E5;
-  --muted: #232B28;
-  --muted-foreground: #8B9993;
-  --accent: #232B28;
-  --accent-foreground: #E4E7E5;
+  --background: #080C0A;
+  --foreground: #F8FAF9;
+  --card: #131A16;
+  --card-foreground: #F8FAF9;
+  --popover: #131A16;
+  --popover-foreground: #F8FAF9;
+  --primary: #559F7A;
+  --primary-foreground: #080C0A;
+  --secondary: #1D2622;
+  --secondary-foreground: #F8FAF9;
+  --muted: #1D2622;
+  --muted-foreground: #8CA196;
+  --accent: #1D2622;
+  --accent-foreground: #F8FAF9;
   --destructive: #7f1d1d;
-  --border: #2C3632;
-  --input: #2C3632;
-  --ring: #4E876B;
-  --chart-1: #4E876B;
-  --chart-2: #C4B5FD;
-  --chart-3: #34D399;
+  --border: #2C3A33;
+  --input: #2C3A33;
+  --ring: #559F7A;
+  --chart-1: #559F7A;
+  --chart-2: #D4A373;
+  --chart-3: #A3B18A;
   --chart-4: #FBBF24;
   --chart-5: #F472B6;
-  --sidebar: #1A241F;
-  --sidebar-foreground: #E4E7E5;
-  --sidebar-primary: #4E876B;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #232B28;
-  --sidebar-accent-foreground: #E4E7E5;
-  --sidebar-border: #2C3632;
-  --sidebar-ring: #4E876B;
+  --sidebar: #131A16;
+  --sidebar-foreground: #F8FAF9;
+  --sidebar-primary: #559F7A;
+  --sidebar-primary-foreground: #080C0A;
+  --sidebar-accent: #1D2622;
+  --sidebar-accent-foreground: #F8FAF9;
+  --sidebar-border: #2C3A33;
+  --sidebar-ring: #559F7A;
 
   /* Overriding study theme variables for dark mode */
-  --color-study-950: #111814;
-  --color-study-900: #1A241F;
-  --color-study-800: #232B28;
-  --color-study-700: #2C3632;
-  --color-study-600: #4B5A53;
-  --color-study-500: #6A7A71;
-  --color-study-400: #8B9993;
-  --color-study-300: #A8B5AF;
-  --color-study-200: #C7D1CC;
-  --color-study-100: #E4E7E5;
+  --color-study-950: #080C0A;
+  --color-study-900: #131A16;
+  --color-study-800: #1D2622;
+  --color-study-700: #2C3A33;
+  --color-study-600: #46594F;
+  --color-study-500: #657D71;
+  --color-study-400: #8CA196;
+  --color-study-300: #B1C3BA;
+  --color-study-200: #D5E4DD;
+  --color-study-100: #F8FAF9;
 }
 
 @layer base {
