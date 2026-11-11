@@ -33,7 +33,16 @@ app = FastAPI(title="CereBro Learning API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1", "http://localhost", "http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:8000", "http://127.0.0.1:8000"],
+    allow_origins=[
+        "http://127.0.0.1",
+        "http://localhost",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "https://scalable-cerebro.vercel.app",
+    ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -51,24 +60,45 @@ async def health_check():
 
 @app.post("/upload")
 async def upload_documents(files: List[UploadFile] = File(...)):
-    """Accepts documents, saves them to Cloud Storage, and queues background ingestion."""
+    """Accepts documents, saves them to Cloud Storage, and queues background ingestion (with local fallback)."""
     task_ids = []
     try:
-        from app.backend.tasks.ingest_tasks import ingest_document_task
-        from app.backend.storage import upload_file_to_cloud
+        from app.backend.storage import supabase, upload_file_to_cloud
+        use_cloud = bool(supabase)
         
         for file in files:
             original_name = file.filename
             file_bytes = await file.read()
             
-            # Upload to Supabase Storage Bucket
-            upload_file_to_cloud(file_bytes, original_name)
+            if use_cloud:
+                try:
+                    from app.backend.tasks.ingest_tasks import ingest_document_task
+                    upload_file_to_cloud(file_bytes, original_name)
+                    task = ingest_document_task.delay(original_name, original_name)
+                    task_ids.append({"filename": original_name, "task_id": task.id})
+                    continue
+                except Exception as cloud_err:
+                    log.warning(f"Cloud ingestion unavailable ({cloud_err}), falling back to direct ingestion.")
 
-            # Schedule background task using the cloud filename
-            task = ingest_document_task.delay(original_name, original_name)
-            task_ids.append({"filename": original_name, "task_id": task.id})
+            # Local fallback: save temp file and ingest directly
+            from pathlib import Path
+            temp_dir = Path("temp_uploads")
+            temp_dir.mkdir(parents=True, exist_ok=True)
+            temp_file = temp_dir / original_name
+            with open(temp_file, "wb") as f:
+                f.write(file_bytes)
 
-        return {"status": "processing", "tasks": task_ids}
+            try:
+                chunks = await asyncio.to_thread(ingest, str(temp_file), original_filename=original_name)
+                task_ids.append({"filename": original_name, "status": "completed", "chunks": chunks})
+            finally:
+                if temp_file.exists():
+                    try:
+                        temp_file.unlink(missing_ok=True)
+                    except Exception:
+                        pass
+
+        return {"status": "success" if not use_cloud else "processing", "tasks": task_ids}
     except Exception as e:
         log.error("Upload dispatcher failed: %s", e)
         raise HTTPException(status_code=500, detail=str(e))

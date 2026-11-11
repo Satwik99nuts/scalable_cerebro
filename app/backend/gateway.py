@@ -23,7 +23,7 @@ def initialize_router() -> Router:
     
     # Primary Model (Groq)
     if GROQ_API_KEY:
-        model_name = GROQ_MODEL if (GROQ_MODEL.startswith("groq/") or "/" in GROQ_MODEL) else f"groq/{GROQ_MODEL}"
+        model_name = GROQ_MODEL if GROQ_MODEL.startswith("groq/") else f"groq/{GROQ_MODEL}"
         model_list.append({
             "model_name": "primary-model",
             "litellm_params": {
@@ -38,11 +38,11 @@ def initialize_router() -> Router:
         model_list.append({
             "model_name": "primary-model", # same group to enable internal load balancing/fallback
             "litellm_params": {
-                "model": "gemini/gemini-1.5-flash",
+                "model": "gemini/gemini-3.8-flash",
                 "api_key": GEMINI_API_KEY,
             }
         })
-        log.info("Gateway: Added Fallback Model node: gemini/gemini-1.5-flash")
+        log.info("Gateway: Added Fallback Model node: gemini/gemini-3.8-flash")
 
     # Fallback 2 (OpenAI)
     if OPENAI_API_KEY:

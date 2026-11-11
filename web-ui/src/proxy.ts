@@ -1,10 +1,16 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { NextResponse } from 'next/server'
 
 const isProtectedRoute = createRouteMatcher(['/app(.*)'])
 
 export default clerkMiddleware(async (auth, req) => {
+  // Allow demo mode without requiring login so "Try Demo" works
+  if (req.nextUrl.searchParams.get('demo') === 'true') {
+    return NextResponse.next()
+  }
+
   if (isProtectedRoute(req)) {
-    await auth.protect()
+    await auth.protect({ unauthenticatedUrl: new URL('/sign-in', req.url).toString() })
   }
 })
 
