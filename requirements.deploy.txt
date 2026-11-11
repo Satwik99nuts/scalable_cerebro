@@ -1,0 +1,68 @@
+# ── Core Web Framework ────────────────────────────────────────────────────────
+fastapi
+uvicorn[standard]
+python-dotenv
+python-multipart
+websockets
+httpx
+httpx-sse
+
+# ── Database & ORM ────────────────────────────────────────────────────────────
+SQLAlchemy
+alembic
+greenlet
+
+# ── LLM & AI ─────────────────────────────────────────────────────────────────
+litellm
+openai
+langchain
+langchain-core
+langchain-community
+langchain-openai
+langchain-text-splitters
+langgraph
+langgraph-checkpoint
+langgraph-prebuilt
+langgraph-sdk
+langsmith
+instructor
+tiktoken
+
+# ── Vector Store ──────────────────────────────────────────────────────────────
+chromadb
+onnxruntime
+mmh3
+
+# ── Document Parsing ─────────────────────────────────────────────────────────
+pypdf
+pdfplumber
+beautifulsoup4
+lxml
+
+# ── Data & Utils ──────────────────────────────────────────────────────────────
+pydantic
+pydantic-settings
+numpy
+pandas
+scipy
+requests
+jinja2
+pyyaml
+tenacity
+backoff
+tqdm
+rich
+orjson
+
+# ── Auth & Security ───────────────────────────────────────────────────────────
+bcrypt
+cryptography
+argon2-cffi
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+python-dateutil
+pytz
+tzdata
+coloredlogs
+packaging
+typing_extensions
