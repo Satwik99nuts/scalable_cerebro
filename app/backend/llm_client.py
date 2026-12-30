@@ -28,34 +28,13 @@ if not GROQ_API_KEY:
 _qa_prompt = load_prompt("qa.txt")
 _system_prompt_template = load_prompt("system.txt")
 
-# ── Cached system prompt (rebuilt at most once per minute) ────────────────────
-_cached_system_prompt: str = ""
-_cached_at: datetime.datetime | None = None
-
-
-def _build_system_prompt() -> str:
-    global _cached_system_prompt, _cached_at
-    now = datetime.datetime.now()
-    if _cached_system_prompt and _cached_at and (now - _cached_at).seconds < 60:
-        return _cached_system_prompt
-
-    today = now.strftime("%A, %B %d, %Y at %I:%M %p")
-
-    try:
-        from app.rag import vector_store
-        docs = vector_store.list_sources()
-        docs_str = ", ".join(docs) if docs else "None"
-    except Exception:
-        docs_str = "None"
-
-    _cached_system_prompt = (
-        _system_prompt_template + "\n\n"
-        f"**Current date/time:** {today}\n"
-        f"**Uploaded documents available:** {docs_str}"
-    )
-    _cached_at = now
-    return _cached_system_prompt
-
+# Account-scoped names only; do not cache names globally.
+def _build_system_prompt(source_filter=None) -> str:
+    today = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    documents = [name.split("|", 1)[-1] for name in (source_filter or [])]
+    return (_system_prompt_template + "\n\n"
+            f"**Current date/time:** {today}\n"
+            f"**Uploaded documents available:** {', '.join(documents) or 'None'}")
 
 # ── LiteLLM Router Config ───────────────────────────────────────────────────
 _has_api_key = bool(GROQ_API_KEY)
@@ -115,7 +94,7 @@ async def process_chat(
         log.warning("RAG retrieval failed: %s", e)
 
     # ── Build message list ────────────────────────────────────────────────────
-    messages = [{"role": "system", "content": _build_system_prompt()}]
+    messages = [{"role": "system", "content": _build_system_prompt(source_filter)}]
     messages.extend(history)
     messages.append({"role": "user", "content": user_content})
     messages.append({"role": "system", "content": "FINAL REMINDER: If the user's question asks for information not found in the textbook context or is completely off-topic (e.g., 'What is the capital of France?'), you MUST reply EXACTLY with: 'I can only answer questions related to your study materials.' Do NOT provide any other information, hints, or Socratic guidance."})

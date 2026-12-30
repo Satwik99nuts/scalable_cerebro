@@ -6,7 +6,6 @@ from app.models.database import SessionLocal
 from app.models.student import Student
 from app.models.flashcard import Flashcard
 from app.learning.flashcard_engine import generate_flashcards_from_text, initialize_fsrs_card
-from app.rag import vector_store
 from app.logger import get_logger
 
 log = get_logger("backend.tasks.flashcard")
@@ -25,6 +24,7 @@ def generate_flashcards_task(self, filename: str, count: int, question_type: str
         if not student:
             return {"status": "error", "message": "No student profile found"}
             
+        from app.rag import vector_store
         # Get chunks from vector store synchronously
         results = vector_store._col.get(where={"source": filename})
         if not results or not results["documents"]:

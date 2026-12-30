@@ -1,5 +1,5 @@
 # ── Backend-only Dockerfile (frontend deployed on Vercel) ─────────────────────
-FROM python:3.10-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -10,7 +10,8 @@ RUN apt-get update && \
 
 # Install Python dependencies (production-only, no Windows/GUI packages)
 COPY requirements.deploy.txt .
-RUN pip install --no-cache-dir -r requirements.deploy.txt
+COPY scripts/build-backend.sh scripts/start-backend.sh ./scripts/
+RUN bash scripts/build-backend.sh
 
 # Copy application code
 COPY app/ ./app/
@@ -25,4 +26,4 @@ RUN mkdir -p chroma_db documents chat_sessions logs
 EXPOSE 8000
 
 # Start backend only (frontend is deployed separately on Vercel)
-CMD ["sh", "-c", "python -m uvicorn app.backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["bash", "scripts/start-backend.sh"]

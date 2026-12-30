@@ -319,3 +319,24 @@ uploads are processed synchronously to avoid an unscoped ingestion worker;
 flashcard tasks are tied to a verified account. Rollout needs the backend,
 frontend and Celery worker updated together. The new student/task ownership
 tables are created by existing startup metadata creation.
+
+### Render backend deployment (review branch)
+
+Use Python 3.12, root directory at the Git repository root, **Build Command**
+`bash scripts/build-backend.sh`, **Start Command**
+`bash scripts/start-backend.sh`, health path `/health`.
+Do not use the example Django WSGI command or desktop dependency list.
+The build installs a CPU-only PyTorch wheel first to avoid CUDA downloads.
+The ASGI server uses one worker and platform-provided PORT; AI models and
+provider router are lazy. The first document upload or retrieval may download
+and load models, and can exceed memory limits of very small instances. Validate
+on a staging instance with representative documents, and configure persistent
+storage or a separate secured Chroma service for shared vector access. A separate
+Celery worker uses `celery -A app.backend.celery_app worker --loglevel=info --pool=solo`
+with the same database and Redis service. Do not rely on local ephemeral SQLite,
+Chroma or session files for a multi-instance production service.
+
+Use the Clerk and ownership variables above and the exact public Render HTTPS
+origin in Vercel. Never publish API keys or reuse an old unauthenticated resource
+namespace. Health only indicates the ASGI process started; it does not guarantee
+database, Redis, model, embedding or end-to-end functionality.

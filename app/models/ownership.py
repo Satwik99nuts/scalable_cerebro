@@ -31,3 +31,10 @@ def owned_student(db, user_id):
         if row is None:
             raise
         return db.get(Student, row.student_id)
+
+
+class FlashcardSchedule(Base):
+    # Separate mapping avoids altering existing flashcards table in place.
+    __tablename__ = "verified_flashcard_schedules"
+    card_id = Column(Integer, ForeignKey("flashcards.id"), primary_key=True)
+    step = Column(Integer, nullable=True)

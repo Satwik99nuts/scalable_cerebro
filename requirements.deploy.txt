@@ -1,69 +1,26 @@
-PyJWT[crypto]>=2.10,<3
-# ── Core Web Framework ────────────────────────────────────────────────────────
-fastapi
-uvicorn[standard]
-python-dotenv
-python-multipart
-websockets
-httpx
-httpx-sse
-
-# ── Database & ORM ────────────────────────────────────────────────────────────
-SQLAlchemy
-alembic
-greenlet
-
-# ── LLM & AI ─────────────────────────────────────────────────────────────────
-litellm
-openai
-langchain
-langchain-core
-langchain-community
-langchain-openai
-langchain-text-splitters
-langgraph
-langgraph-checkpoint
-langgraph-prebuilt
-langgraph-sdk
-langsmith
-instructor
-tiktoken
-
-# ── Vector Store ──────────────────────────────────────────────────────────────
-chromadb
-onnxruntime
-mmh3
-
-# ── Document Parsing ─────────────────────────────────────────────────────────
-pypdf
-pdfplumber
-beautifulsoup4
-lxml
-
-# ── Data & Utils ──────────────────────────────────────────────────────────────
-pydantic
-pydantic-settings
-numpy
-pandas
-scipy
-requests
-jinja2
-pyyaml
-tenacity
-backoff
-tqdm
-rich
-orjson
-
-# ── Auth & Security ───────────────────────────────────────────────────────────
-bcrypt
-cryptography
-argon2-cffi
-
-# ── Misc ──────────────────────────────────────────────────────────────────────
-python-dateutil
-pytz
-tzdata
-coloredlogs
-packaging
-typing_extensions
+# Linux backend (Python 3.12). Install CPU-only Torch first: scripts/build-backend.sh.
+fastapi==0.141.1
+uvicorn[standard]>=0.35,<1
+python-dotenv>=1.2,<2
+python-multipart>=0.0.20,<1
+httpx>=0.28,<1
+SQLAlchemy==2.0.46
+alembic>=1.16,<2
+psycopg2-binary>=2.9.10,<3
+PyJWT[crypto]==2.13.0
+litellm>=1.80,<2
+langchain-core>=1.2,<2
+langgraph>=1.0,<2
+chromadb==1.5.1
+onnxruntime>=1.23,<2
+numpy>=2.2,<3
+sentence-transformers>=5,<6
+rank-bm25==0.2.2
+flashrank==0.2.10
+fsrs==6.3.5
+celery[redis]>=5.5,<6
+supabase>=2.20,<3
+pydantic>=2.12,<3
+PyMuPDF>=1.26,<2
+pypdf>=6.6,<7
+python-docx==1.2.0

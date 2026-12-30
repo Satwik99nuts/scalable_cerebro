@@ -1,5 +1,6 @@
+# Desktop development dependencies; use requirements.deploy.txt on Render.
 PyJWT[crypto]>=2.10,<3
-﻿aiohappyeyeballs==2.6.1
+aiohappyeyeballs==2.6.1
 aiohttp==3.13.3
 aiosignal==1.4.0
 annotated-doc==0.0.4
@@ -254,4 +255,16 @@ xxhash==3.6.0
 yarl==1.22.0
 zipp==3.23.0
 zstandard==0.25.0
-慦瑳灡੩癵捩牯੮牧煯瀊瑹潨⵮畭瑬灩牡ੴ敷獢捯敫獴昊慬桳慲歮ഊਊ昀猀爀猀਀猀焀氀愀氀挀栀攀洀礀਀愀氀攀洀戀椀挀ഀ਀
+fastapi==0.141.1
+python-multipart>=0.0.20,<1
+alembic>=1.16,<2
+psycopg2-binary>=2.9.10,<3
+litellm>=1.80,<2
+sentence-transformers>=5,<6
+rank-bm25==0.2.2
+flashrank==0.2.10
+fsrs==6.3.5
+celery[redis]>=5.5,<6
+supabase>=2.20,<3
+PyMuPDF>=1.26,<2
+python-docx==1.2.0

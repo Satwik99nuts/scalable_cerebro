@@ -3,6 +3,9 @@ CereBro Enterprise LLM Gateway
 Provides load-balancing, automatic fallbacks, and single integration point for LiteLLM.
 """
 
+import os
+from threading import Lock
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 from litellm import Router
 
 from app.config import (
@@ -56,7 +59,7 @@ def initialize_router() -> Router:
         log.info("Gateway: Added Fallback Model node: openai/gpt-4o-mini")
 
     if not model_list:
-        log.warning("Gateway: No API keys configured. LLM requests will fail.")
+        raise RuntimeError("No LLM provider configured")
 
     router = Router(
         model_list=model_list,
@@ -70,7 +73,8 @@ def initialize_router() -> Router:
 
 
 # Global Router Instance
-router = initialize_router()
+router = None
+_router_lock = Lock()
 
 
 async def gateway_acompletion(*args, **kwargs):
@@ -81,7 +85,12 @@ async def gateway_acompletion(*args, **kwargs):
     if "model" not in kwargs or kwargs["model"] == GROQ_MODEL or kwargs["model"].endswith(GROQ_MODEL):
         kwargs["model"] = "primary-model"
     
+    global router
     try:
+        if router is None:
+            with _router_lock:
+                if router is None:
+                    router = initialize_router()
         return await router.acompletion(*args, **kwargs)
     except Exception as e:
         log.error(f"Gateway Router failed all fallbacks: {e}")

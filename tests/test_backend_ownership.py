@@ -185,3 +185,60 @@ def test_scoped_bm25_does_not_reuse_global_index(monkeypatch):
     results = store.bm25_search("repeated", where={"source":"bob"})
     assert results and all(item["source"] == "bob" for item in results)
     store._bm25.get_scores.assert_not_called()
+
+def test_system_prompt_does_not_list_global_documents(monkeypatch):
+    import importlib.util
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    gateway = types.ModuleType("app.backend.gateway")
+    gateway.gateway_acompletion = Mock()
+    monkeypatch.setitem(sys.modules, "app.backend.gateway", gateway)
+    rag = types.ModuleType("app.rag")
+    rag.vector_store = Mock()
+    rag.vector_store.list_sources.side_effect = AssertionError("Global source listing forbidden")
+    rag.retrieve_context = Mock()
+    monkeypatch.setitem(sys.modules, "app.rag", rag)
+    rewrite = types.ModuleType("app.tools.query_rewriter")
+    rewrite.rewrite_query = Mock()
+    monkeypatch.setitem(sys.modules, "app.tools.query_rewriter", rewrite)
+    src = Path(__file__).resolve().parents[1] / "app/backend/llm_client.py"
+    spec = importlib.util.spec_from_file_location("test_actual_llm_client", src)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert "private-A.txt" in module._build_system_prompt(["ownerA|private-A.txt"])
+    assert "private-A.txt" not in module._build_system_prompt(["ownerB|private-B.txt"])
+    assert "private-B.txt" in module._build_system_prompt(["ownerB|private-B.txt"])
+    rag.vector_store.list_sources.assert_not_called()
+
+def test_flashcard_review_matches_pinned_fsrs_and_respects_owner(setup, monkeypatch):
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    c,h,_,_,_,_=setup
+    from app.backend import main
+    from app.models.ownership import owned_student, FlashcardSchedule
+    from app.models.flashcard import Flashcard
+    gateway = types.ModuleType("app.backend.gateway")
+    gateway.gateway_acompletion = Mock()
+    monkeypatch.setitem(sys.modules, "app.backend.gateway", gateway)
+    db_gen = main.app.dependency_overrides[main.get_db]()
+    db = next(db_gen)
+    try:
+        owner = owned_student(db, "user_A")
+        card = Flashcard(student_id=owner.id, front="Test", back="Answer", state=1, stability=0, difficulty=0)
+        db.add(card)
+        db.commit()
+        card_id = card.id
+    finally:
+        db_gen.close()
+    assert c.post("/flashcards/review", headers=h("user_B"), json={"id":card_id,"rating":"good"}).json()["status"] == "error"
+    response = c.post("/flashcards/review", headers=h(), json={"id":card_id,"rating":"good"})
+    assert response.status_code == 200 and response.json()["status"] == "success"
+    db_gen = main.app.dependency_overrides[main.get_db]()
+    db = next(db_gen)
+    try:
+        assert db.get(Flashcard, card_id).reps == 1
+        assert db.get(FlashcardSchedule, card_id) is not None
+    finally:
+        db_gen.close()

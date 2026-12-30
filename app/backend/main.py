@@ -14,9 +14,8 @@ import app.models.topic
 import app.models.flashcard
 
 from app.backend.auth import principal, verify_token, owner_key, checked_session_id, checked_filename, source_key, owned_sources, allowed_source, scoped_sources
-from app.models.ownership import owned_student, TaskOwner
+from app.models.ownership import owned_student, TaskOwner, FlashcardSchedule
 from app.logger import get_logger
-from app.backend.llm_client import process_chat
 from app.ingestion.chunker import ingest
 
 log = get_logger("backend.main")
@@ -491,30 +490,39 @@ async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_
     
     card_id = req_data.get("id")
     rating = req_data.get("rating", "good")
+    if rating not in ("again", "hard", "good", "easy"):
+        raise HTTPException(400, "Invalid flashcard rating")
     
     db_card = db.query(Flashcard).filter(Flashcard.id == card_id, Flashcard.student_id == owned_student(db, user_id).id).first()
     if not db_card:
         return {"status": "error", "message": "Card not found"}
         
-    fsrs_card = FSRSCard()
-    fsrs_card.due = db_card.due_date.replace(tzinfo=timezone.utc) if db_card.due_date else datetime.now(timezone.utc)
-    fsrs_card.state = State(db_card.state)
-    fsrs_card.difficulty = db_card.difficulty
-    fsrs_card.stability = db_card.stability
-    fsrs_card.reps = db_card.reps
-    fsrs_card.lapses = db_card.lapses
-    fsrs_card.last_review = db_card.last_review.replace(tzinfo=timezone.utc) if db_card.last_review else None
-    
+    schedule = db.get(FlashcardSchedule, db_card.id)
+    state = State(db_card.state) if db_card.state in (1, 2, 3) else State.Learning
+    step = schedule.step if schedule else (None if state == State.Review else 0)
+    fsrs_card = FSRSCard(
+        card_id=db_card.id,
+        due=db_card.due_date.replace(tzinfo=timezone.utc) if db_card.due_date else datetime.now(timezone.utc),
+        state=state,
+        step=step,
+        difficulty=db_card.difficulty or None,
+        stability=db_card.stability or None,
+        last_review=db_card.last_review.replace(tzinfo=timezone.utc) if db_card.last_review else None,
+    )
     updated_fsrs_card = review_flashcard(fsrs_card, rating)
-    
+
     db_card.due_date = updated_fsrs_card.due
     db_card.state = updated_fsrs_card.state.value
     db_card.difficulty = updated_fsrs_card.difficulty
     db_card.stability = updated_fsrs_card.stability
-    db_card.reps = updated_fsrs_card.reps
-    db_card.lapses = updated_fsrs_card.lapses
+    db_card.reps = (db_card.reps or 0) + 1
+    db_card.lapses = (db_card.lapses or 0) + int(state == State.Review and rating.lower() == "again")
     db_card.last_review = updated_fsrs_card.last_review
-    
+    if schedule:
+        schedule.step = updated_fsrs_card.step
+    else:
+        db.add(FlashcardSchedule(card_id=db_card.id, step=updated_fsrs_card.step))
+
     student = owned_student(db, user_id)
     _update_streak_and_time(student, db, minutes=1)
     db.commit()
@@ -827,6 +835,7 @@ async def chat_stream(websocket: WebSocket):
                 await websocket.send_text(chunk_str)
                 
             # Process chat and stream back (with optional document scoping)
+            from app.backend.llm_client import process_chat
             response_text, _ = await process_chat(question, history, send_chunk, source_filter=source_filter)
             
             # Save the session
