@@ -227,7 +227,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className="relative flex flex-col w-full rounded-[1.5rem] bg-card border border-border shadow-sm focus-within:border-primary/50 transition-all duration-300"
+        className="chat-composer relative flex flex-col w-full rounded-[1.5rem] bg-card border border-border shadow-sm focus-within:border-primary/50 transition-all duration-300"
       >
         {/* Selected Document Chips */}
         <AnimatePresence>
@@ -241,7 +241,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
               {attachedDocuments.map((doc) => (
                 <span
                   key={doc}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs text-primary font-medium"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary border border-border text-xs text-chat-link font-medium"
                 >
                   <FileText size={12} />
                   {doc}
@@ -299,8 +299,9 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
               }
             }}
             readOnly={isDemo}
+            aria-label="Message"
             placeholder={isDemo ? "Log in to ask a question..." : placeholder}
-            className={`flex-1 max-h-[200px] min-h-[44px] bg-transparent resize-none outline-none text-foreground placeholder:text-muted-foreground pt-[10px] pb-[10px] text-[15px] leading-relaxed scrollbar-hide ${isDemo ? 'cursor-pointer' : ''}`}
+            className={`flex-1 max-h-[200px] min-h-[44px] bg-transparent resize-none outline-none text-foreground placeholder:text-muted-foreground placeholder:opacity-100 pt-[10px] pb-[10px] text-[15px] leading-relaxed scrollbar-hide ${isDemo ? 'cursor-pointer' : ''}`}
             rows={1}
           />
 
@@ -310,7 +311,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
             {isSpeaking && onStopSpeaking && (
               <button
                 onClick={onStopSpeaking}
-                className="p-2 rounded-full text-red-500 hover:bg-red-500/10 transition-all flex items-center gap-1"
+                className="p-2 rounded-full text-chat-danger hover:bg-muted transition-all flex items-center gap-1"
                 title="Stop Audio"
               >
                 <StopCircle size={20} />
@@ -321,7 +322,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
               onClick={toggleVoice}
               className={`p-2 rounded-full transition-all duration-300 ${
                 isRecording
-                  ? "text-red-500 hover:bg-red-500/10 animate-pulse"
+                  ? "text-chat-danger hover:bg-muted animate-pulse"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
               }`}
               title="Toggle Voice Assistant"
@@ -336,7 +337,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                 className={cn(
                   "p-2 rounded-full transition-colors flex items-center gap-1",
                   attachedDocuments.length > 0
-                    ? "text-primary bg-primary/10"
+                    ? "text-chat-link bg-secondary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
                 title="Select Documents to Query"
@@ -350,7 +351,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                     initial={{ opacity: 0, y: 5, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                    className="absolute bottom-full right-0 mb-2 w-72 max-h-64 overflow-y-auto glass-panel bg-popover border border-border rounded-xl shadow-2xl p-2 z-50"
+                    className="absolute bottom-full right-0 mb-2 w-72 max-h-64 overflow-y-auto bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl p-2 z-50"
                   >
                     {/* Clear all option */}
                     <button
@@ -358,7 +359,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                       className={cn(
                         "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",
                         attachedDocuments.length === 0
-                          ? "bg-primary/10 text-primary"
+                          ? "bg-secondary text-chat-link"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                     >
@@ -373,7 +374,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
                           className={cn(
                             "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center gap-2 truncate",
                             isSelected
-                              ? "bg-primary/10 text-primary"
+                              ? "bg-secondary text-chat-link"
                               : "text-muted-foreground hover:bg-muted hover:text-foreground"
                           )}
                         >
@@ -399,6 +400,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
             {isGenerating ? (
               <button
                 onClick={onStop}
+                aria-label="Stop generating"
                 className="p-2 ml-1 rounded-full text-foreground hover:bg-muted/50 transition-all"
               >
                 <StopCircle size={20} fill="currentColor" className="text-foreground" />
@@ -406,10 +408,11 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
             ) : (
               <button
                 onClick={handleSend}
+                aria-label="Send message"
                 disabled={!text.trim()}
                 className={`w-9 h-9 ml-1 rounded-full flex items-center justify-center transition-all duration-300 ${
                   text.trim()
-                    ? "bg-foreground text-background hover:scale-105 opacity-100 cursor-pointer"
+                    ? "bg-primary text-primary-foreground hover:scale-105 opacity-100 cursor-pointer"
                     : "bg-muted text-muted-foreground/30 cursor-not-allowed opacity-50 hidden"
                 }`}
               >
@@ -445,6 +448,7 @@ function ActionIconButton({
         "p-2 rounded-full transition-colors",
         disabled ? "text-muted-foreground/30 cursor-not-allowed" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
       )}
+      aria-label={tooltip}
       title={tooltip}
     >
       {icon}

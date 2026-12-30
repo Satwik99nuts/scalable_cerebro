@@ -95,14 +95,16 @@ export default function Sidebar({
   const NavButton = ({ view, icon: Icon, label }: { view: string; icon: React.ElementType; label: string }) => (
     <button
       onClick={() => onSelectView?.(view)}
+      aria-label={label}
+      aria-current={currentView === view ? "page" : undefined}
       className={cn(
         "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group relative",
         currentView === view
-          ? "bg-primary/10 text-primary font-medium"
-          : "text-study-500 hover:text-study-200 hover:bg-study-800"
+          ? "bg-secondary text-chat-link font-medium"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted"
       )}
     >
-      <Icon size={18} className={cn("transition-colors flex-shrink-0", currentView === view ? "text-primary" : "text-study-400 group-hover:text-study-300")} />
+      <Icon size={18} className={cn("transition-colors flex-shrink-0", currentView === view ? "text-chat-link" : "text-muted-foreground group-hover:text-foreground")} />
       {!isCollapsed && <span className="text-sm whitespace-nowrap">{label}</span>}
     </button>
   );
@@ -112,7 +114,7 @@ export default function Sidebar({
       initial={{ width: 260 }}
       animate={{ width: isCollapsed ? 72 : 260 }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="h-screen flex flex-col border-r border-study-700 bg-card/80 backdrop-blur-xl absolute md:relative z-20 overflow-hidden"
+      className="h-screen flex flex-col border-r border-study-700 bg-sidebar backdrop-blur-xl absolute md:relative z-20 overflow-hidden"
     >
       {/* Header */}
       <div className="p-4 flex items-center justify-between">
@@ -133,7 +135,7 @@ export default function Sidebar({
             )}
           </AnimatePresence>
         </div>
-        <button onClick={() => setIsCollapsed(!isCollapsed)} className="p-2 rounded-lg hover:bg-study-800 transition-colors text-study-400 hover:text-study-200">
+        <button onClick={() => setIsCollapsed(!isCollapsed)} aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">
           {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
       </div>
@@ -142,6 +144,7 @@ export default function Sidebar({
       <div className="px-3 py-2">
         <button
           onClick={onNewChat}
+          aria-label="New session"
           className={cn(
             "w-full rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 font-medium text-sm",
             isCollapsed ? "p-2.5 aspect-square" : "px-4 py-2.5"
@@ -156,19 +159,19 @@ export default function Sidebar({
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-5 scrollbar-hide">
         {/* Recent Sessions */}
         <div>
-          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-study-400 uppercase tracking-wider">Recent</h3>}
+          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Recent</h3>}
           <div className="space-y-0.5">
             {recentChats.length === 0 ? (
-              !isCollapsed && <div className="px-3 py-2 text-sm text-study-400 italic">No recent sessions</div>
+              !isCollapsed && <div className="px-3 py-2 text-sm text-muted-foreground italic">No recent sessions</div>
             ) : (
               recentChats.map((chat) => (
                 <button
                   key={chat.id}
                   onClick={() => onSelectSession?.(chat.id)}
-                  className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-study-800 text-study-500 hover:text-study-200 transition-colors group"
+                  className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors group"
                   title={chat.title}
                 >
-                  <MessageSquare size={16} className="text-study-400 group-hover:text-primary transition-colors flex-shrink-0" />
+                  <MessageSquare size={16} className="text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0" />
                   {!isCollapsed && <span className="text-sm truncate whitespace-nowrap">{chat.title}</span>}
                 </button>
               ))
@@ -178,7 +181,7 @@ export default function Sidebar({
 
         {/* Practice */}
         <div>
-          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-study-400 uppercase tracking-wider">Practice</h3>}
+          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Practice</h3>}
           <div className="space-y-0.5">
             <NavButton view="chat" icon={BookOpen} label="Tutor Chat" />
             <NavButton view="learning-path" icon={Layers} label="My Learning Path" />
@@ -189,12 +192,12 @@ export default function Sidebar({
 
         {/* Progress */}
         <div>
-          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-study-400 uppercase tracking-wider">Progress</h3>}
+          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Progress</h3>}
           <div className="space-y-0.5">
             <NavButton view="dashboard" icon={BarChart3} label="Dashboard" />
             <NavButton view="parent" icon={Users} label="Parent / Teacher" />
-            <button onClick={() => onOpenHistory?.()} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-study-800 text-study-500 hover:text-study-200 transition-colors group">
-              <Clock size={18} className="text-study-400 flex-shrink-0 group-hover:text-study-300 transition-colors" />
+            <button onClick={() => onOpenHistory?.()} aria-label="Study History" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors group">
+              <Clock size={18} className="text-muted-foreground flex-shrink-0 group-hover:text-foreground transition-colors" />
               {!isCollapsed && <span className="text-sm whitespace-nowrap">Study History</span>}
             </button>
           </div>
@@ -202,18 +205,20 @@ export default function Sidebar({
 
         {/* Settings */}
         <div>
-          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-study-400 uppercase tracking-wider">More</h3>}
+          {!isCollapsed && <h3 className="px-3 mb-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">More</h3>}
           <div className="space-y-0.5">
             <button
               onClick={onToggleStudyGroup}
+              aria-label="Study Group"
+              aria-pressed={studyGroupMode}
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group",
                 studyGroupMode
-                  ? "bg-primary/10 text-primary border border-primary/20"
-                  : "hover:bg-study-800 text-study-500 hover:text-study-200"
+                  ? "bg-secondary text-chat-link border border-primary/20"
+                  : "hover:bg-muted text-muted-foreground hover:text-foreground"
               )}
             >
-              <Sparkles size={18} className={cn("transition-colors flex-shrink-0", studyGroupMode ? "text-primary" : "text-study-400 group-hover:text-primary")} />
+              <Sparkles size={18} className={cn("transition-colors flex-shrink-0", studyGroupMode ? "text-primary" : "text-muted-foreground group-hover:text-primary")} />
               {!isCollapsed && (
                 <div className="flex items-center justify-between flex-1">
                   <span className="text-sm whitespace-nowrap">Study Group</span>
@@ -223,8 +228,8 @@ export default function Sidebar({
                 </div>
               )}
             </button>
-            <button onClick={() => setIsDocModalOpen(true)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-study-800 text-study-500 hover:text-study-200 transition-colors group">
-              <FileText size={18} className="text-study-400 flex-shrink-0 group-hover:text-primary transition-colors" />
+            <button onClick={() => setIsDocModalOpen(true)} aria-label="Study Sources" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors group">
+              <FileText size={18} className="text-muted-foreground flex-shrink-0 group-hover:text-primary transition-colors" />
               {!isCollapsed && <span className="text-sm whitespace-nowrap">Study Sources</span>}
             </button>
           </div>
@@ -241,7 +246,7 @@ export default function Sidebar({
               {!isCollapsed && (
                 <div className="flex-1 min-w-0 flex items-center justify-between gap-2 pl-2">
                   <div className="flex flex-col">
-                    <span className="text-sm font-semibold text-study-200 truncate">{user?.fullName || "User"}</span>
+                    <span className="text-sm font-semibold text-sidebar-foreground truncate">{user?.fullName || "User"}</span>
                     <span className="text-[10px] font-bold text-primary uppercase tracking-widest mt-0.5">Online</span>
                   </div>
                   <ThemeToggle />

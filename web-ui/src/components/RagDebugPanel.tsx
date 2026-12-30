@@ -31,10 +31,10 @@ export default function RagDebugPanel({ debug, citations }: RagDebugPanelProps) 
 
   const latencyColor =
     debug.latency_ms < 200
-      ? "text-emerald-600"
+      ? "text-chat-success"
       : debug.latency_ms < 600
-      ? "text-indigo-500"
-      : "text-red-400";
+      ? "text-chat-warning"
+      : "text-chat-danger";
 
   const wasRewritten =
     debug.search_query &&
@@ -46,16 +46,17 @@ export default function RagDebugPanel({ debug, citations }: RagDebugPanelProps) 
       {/* Toggle button */}
       <button
         onClick={() => setIsOpen((v) => !v)}
+        aria-expanded={isOpen}
         className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium
-                   bg-indigo-600/8 border border-indigo-400/15 text-indigo-600/70
-                   hover:bg-indigo-600/15 hover:text-indigo-600 transition-all duration-200
+                   bg-secondary border border-border text-chat-link
+                   hover:bg-muted hover:text-foreground transition-all duration-200
                    group"
       >
         <Zap size={11} className="group-hover:animate-pulse" />
         <span>RAG Debug</span>
         <span className={`ml-1 ${latencyColor}`}>{debug.latency_ms}ms</span>
-        <span className="ml-0.5 text-slate-900/20">·</span>
-        <span className="text-slate-400">{debug.rerank_scores?.length ?? 0} chunks</span>
+        <span className="ml-0.5 text-muted-foreground">·</span>
+        <span className="text-muted-foreground">{debug.rerank_scores?.length ?? 0} chunks</span>
         {isOpen ? (
           <ChevronUp size={11} className="ml-1" />
         ) : (
@@ -72,19 +73,19 @@ export default function RagDebugPanel({ debug, citations }: RagDebugPanelProps) 
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="mt-1.5 p-3 rounded-xl bg-slate-50/80 border border-slate-200
+            <div className="mt-1.5 p-3 rounded-xl bg-card border border-border
                             backdrop-blur-xl text-[12px] space-y-3">
 
               {/* Query rewrite row */}
               {wasRewritten && (
                 <div className="space-y-0.5">
-                  <span className="text-slate-400 uppercase tracking-wider text-[10px] font-semibold flex items-center gap-1">
+                  <span className="text-muted-foreground uppercase tracking-wider text-[10px] font-semibold flex items-center gap-1">
                     <Search size={9} /> Query Rewrite
                   </span>
-                  <div className="flex items-start gap-1.5 flex-wrap text-slate-500">
-                    <span className="text-slate-300 line-through text-[11px]">{debug.original_query}</span>
-                    <ArrowRight size={11} className="text-indigo-600/50 shrink-0 mt-0.5" />
-                    <span className="text-indigo-600/80 text-[11px]">{debug.search_query}</span>
+                  <div className="flex items-start gap-1.5 flex-wrap text-card-foreground">
+                    <span className="text-muted-foreground line-through text-[11px]">{debug.original_query}</span>
+                    <ArrowRight size={11} className="text-chat-link shrink-0 mt-0.5" />
+                    <span className="text-chat-link text-[11px]">{debug.search_query}</span>
                   </div>
                 </div>
               )}
@@ -114,7 +115,7 @@ export default function RagDebugPanel({ debug, citations }: RagDebugPanelProps) 
               {/* Rerank scores */}
               {debug.rerank_scores && debug.rerank_scores.length > 0 && (
                 <div className="space-y-1">
-                  <span className="text-slate-400 uppercase tracking-wider text-[10px] font-semibold flex items-center gap-1">
+                  <span className="text-muted-foreground uppercase tracking-wider text-[10px] font-semibold flex items-center gap-1">
                     <BarChart2 size={9} /> Rerank Scores
                   </span>
                   <div className="space-y-1.5">
@@ -125,23 +126,23 @@ export default function RagDebugPanel({ debug, citations }: RagDebugPanelProps) 
                       return (
                         <div key={i} className="space-y-0.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-400 truncate max-w-[200px] flex items-center gap-1">
-                              <FileText size={9} className="shrink-0 text-slate-900/15" />
+                            <span className="text-muted-foreground truncate max-w-[200px] flex items-center gap-1">
+                              <FileText size={9} className="shrink-0 text-muted-foreground" />
                               {src}
                               {page !== undefined && page > 0 && (
-                                <span className="text-slate-900/20">p.{page}</span>
+                                <span className="text-muted-foreground">p.{page}</span>
                               )}
                             </span>
-                            <span className="text-slate-500 font-mono tabular-nums ml-2">
+                            <span className="text-card-foreground font-mono tabular-nums ml-2">
                               {score.toFixed(4)}
                             </span>
                           </div>
-                          <div className="h-1 w-full rounded-full bg-slate-50">
+                          <div className="h-1 w-full rounded-full bg-muted">
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${pct}%` }}
                               transition={{ duration: 0.4, delay: i * 0.05 }}
-                              className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500"
+                              className="h-full rounded-full bg-primary"
                             />
                           </div>
                         </div>
@@ -154,15 +155,15 @@ export default function RagDebugPanel({ debug, citations }: RagDebugPanelProps) 
               {/* Pre-rerank order */}
               {debug.pre_rerank_order && debug.pre_rerank_order.length > 0 && (
                 <div className="space-y-1">
-                  <span className="text-slate-400 uppercase tracking-wider text-[10px] font-semibold">
+                  <span className="text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">
                     Pre-Rerank Order (Hybrid Search)
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {debug.pre_rerank_order.map((src, i) => (
                       <span
                         key={i}
-                        className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200
-                                   text-slate-400 text-[10px] font-mono truncate max-w-[180px]"
+                        className="px-1.5 py-0.5 rounded-md bg-secondary border border-border
+                                   text-muted-foreground text-[10px] font-mono truncate max-w-[180px]"
                         title={src}
                       >
                         {i + 1}. {src}
@@ -183,7 +184,7 @@ function StatBadge({
   icon,
   label,
   value,
-  valueClass = "text-slate-500",
+  valueClass = "text-card-foreground",
 }: {
   icon: React.ReactNode;
   label: string;
@@ -192,8 +193,8 @@ function StatBadge({
 }) {
   return (
     <div className="flex items-center gap-1 text-[11px]">
-      <span className="text-slate-900/15">{icon}</span>
-      <span className="text-slate-400">{label}:</span>
+      <span className="text-muted-foreground">{icon}</span>
+      <span className="text-muted-foreground">{label}:</span>
       <span className={`font-medium ${valueClass}`}>{value}</span>
     </div>
   );

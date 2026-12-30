@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @plugin "@tailwindcss/typography";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* The installed font packages supply local WOFF2 assets and font-display: swap. */
 :root {
@@ -78,9 +79,9 @@
 }
 
 body {
-  background-color: #FAF9F6;
+  background-color: var(--background);
   font-family: var(--font-sans);
-  color: #1A2F25;
+  color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
@@ -99,11 +100,11 @@ html, body {
 /* ── Utilities ─────────────────────────────────────────────── */
 @layer utilities {
   .glass-panel {
-    @apply bg-white/80 backdrop-blur-xl border border-study-700 shadow-sm rounded-2xl;
+    @apply bg-card text-card-foreground backdrop-blur-xl border border-border shadow-sm rounded-2xl;
   }
 
   .glass-button {
-    @apply bg-white border border-study-700 hover:bg-study-800 hover:border-study-600 transition-all duration-300 shadow-sm;
+    @apply bg-card text-card-foreground border border-border hover:bg-muted hover:border-study-600 transition-all duration-300 shadow-sm;
   }
 
   .text-gradient {
@@ -190,6 +191,16 @@ html, body {
 
 /* ── Theme tokens (shadcn compatibility) ───────────────────── */
 @theme inline {
+  --color-chat-user: var(--chat-user);
+  --color-chat-user-foreground: var(--chat-user-foreground);
+  --color-chat-user-border: var(--chat-user-border);
+  --color-chat-code: var(--chat-code);
+  --color-chat-code-foreground: var(--chat-code-foreground);
+  --color-chat-link: var(--chat-link);
+  --color-chat-info: var(--chat-info);
+  --color-chat-danger: var(--chat-danger);
+  --color-chat-success: var(--chat-success);
+  --color-chat-warning: var(--chat-warning);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -242,7 +253,7 @@ html, body {
   --secondary: #E8F0EB;
   --secondary-foreground: #1A2F25;
   --muted: #F0EEE9;
-  --muted-foreground: #6A7A71;
+  --muted-foreground: #52635A;
   --accent: #E8EBE6;
   --accent-foreground: #1A2F25;
   --destructive: #EF4444;
@@ -263,6 +274,18 @@ html, body {
   --sidebar-accent-foreground: #1A2F25;
   --sidebar-border: #E2DFD8;
   --sidebar-ring: #2D5A46;
+  /* Conversation surfaces and semantic accents (opaque pairs for predictable contrast). */
+  --chat-user: #E3EEE7;
+  --chat-user-foreground: #17392A;
+  --chat-user-border: #B5CDBE;
+  --chat-code: #E9EEE9;
+  --chat-code-foreground: #234438;
+  --chat-link: #255E48;
+  --chat-info: #42448C;
+  --chat-danger: #A52B37;
+  --chat-success: #246346;
+  --chat-warning: #815019;
+  --chat-focus: #2D5A46;
 }
 
 .dark {
@@ -272,18 +295,18 @@ html, body {
   --card-foreground: #F8FAF9;
   --popover: #131A16;
   --popover-foreground: #F8FAF9;
-  --primary: #559F7A;
+  --primary: #86C7A5;
   --primary-foreground: #080C0A;
   --secondary: #1D2622;
   --secondary-foreground: #F8FAF9;
   --muted: #1D2622;
-  --muted-foreground: #8CA196;
+  --muted-foreground: #B1C3BA;
   --accent: #1D2622;
   --accent-foreground: #F8FAF9;
   --destructive: #7f1d1d;
   --border: #2C3A33;
   --input: #2C3A33;
-  --ring: #559F7A;
+  --ring: #86C7A5;
   --chart-1: #559F7A;
   --chart-2: #D4A373;
   --chart-3: #A3B18A;
@@ -291,12 +314,23 @@ html, body {
   --chart-5: #F472B6;
   --sidebar: #131A16;
   --sidebar-foreground: #F8FAF9;
-  --sidebar-primary: #559F7A;
+  --sidebar-primary: #86C7A5;
   --sidebar-primary-foreground: #080C0A;
   --sidebar-accent: #1D2622;
   --sidebar-accent-foreground: #F8FAF9;
   --sidebar-border: #2C3A33;
-  --sidebar-ring: #559F7A;
+  --sidebar-ring: #86C7A5;
+  --chat-user: #253B30;
+  --chat-user-foreground: #E8F5ED;
+  --chat-user-border: #537563;
+  --chat-code: #0B120E;
+  --chat-code-foreground: #CDE9D9;
+  --chat-link: #9BD8B7;
+  --chat-info: #C3C5FF;
+  --chat-danger: #FFA5AB;
+  --chat-success: #9BD8B7;
+  --chat-warning: #F4C783;
+  --chat-focus: #86C7A5;
 
   /* Overriding study theme variables for dark mode */
   --color-study-950: #080C0A;
@@ -321,4 +355,56 @@ html, body {
   html {
     @apply font-sans;
   }
+}
+/* Typography plugin is theme-independent; use the active conversation palette. */
+.chat-markdown {
+  --tw-prose-body: var(--card-foreground);
+  --tw-prose-headings: var(--card-foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--chat-link);
+  --tw-prose-bold: var(--card-foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--card-foreground);
+  --tw-prose-quote-borders: var(--primary);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--card-foreground);
+  --tw-prose-kbd-shadows: 82 99 90;
+  --tw-prose-code: var(--chat-code-foreground);
+  --tw-prose-pre-code: var(--chat-code-foreground);
+  --tw-prose-pre-bg: var(--chat-code);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+  overflow-wrap: anywhere;
+}
+.chat-markdown a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.chat-markdown :not(pre) > code {
+  background: var(--chat-code);
+  padding: .1em .25em;
+  border-radius: .25rem;
+}
+.chat-markdown pre {
+  border: 1px solid var(--border);
+}
+.chat-markdown pre code {
+  white-space: pre;
+}
+.chat-markdown table {
+  display: block;
+  overflow-x: auto;
+}
+.chat-workspace :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--chat-focus);
+  outline-offset: 3px;
+}
+.chat-workspace textarea:focus-visible {
+  outline: none;
+}
+.chat-composer:focus-within {
+  border-color: var(--chat-focus);
+  box-shadow: 0 0 0 1px var(--chat-focus);
 }

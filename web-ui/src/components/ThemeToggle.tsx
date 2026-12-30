@@ -11,7 +11,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     <button
       onClick={toggleTheme}
       className={cn(
-        "relative inline-flex h-9 w-9 items-center justify-center rounded-full text-study-500 transition-colors hover:bg-study-200 hover:text-study-900 dark:text-study-400 dark:hover:bg-study-800 dark:hover:text-study-100",
+        "relative inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
         className
       )}
       aria-label="Toggle theme"

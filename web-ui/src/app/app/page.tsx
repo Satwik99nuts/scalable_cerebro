@@ -306,7 +306,7 @@ function HomeContent() {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground relative font-[family-name:var(--font-body)]">
+    <div className="chat-workspace flex h-screen w-full overflow-hidden bg-background text-foreground relative font-[family-name:var(--font-body)]">
       {/* Subtle background gradient */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80vw] h-[40vh] bg-primary/5 blur-[100px] rounded-full pointer-events-none" />
       
@@ -351,15 +351,15 @@ function HomeContent() {
           <div className="w-full relative z-30 bg-gradient-to-t from-background via-background/95 to-transparent pt-10">
             {studyGroupMode && (
               <div className="max-w-3xl mx-auto px-4 mb-2">
-                <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-sm">
+                <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-secondary border border-border text-sm">
                   <div className="flex items-center gap-2">
                     <span className="text-primary">✨</span>
-                    <span className="text-primary">Study Group mode — Professor & Peer agents will discuss your question</span>
+                    <span className="text-chat-link">Study Group mode — Professor & Peer agents will discuss your question</span>
                   </div>
                   {messages.some(m => m.role === "assistant" && m.content.includes("Professor")) && (
                     <button
                       onClick={() => setWhiteboardOpen(true)}
-                      className="px-3 py-1 rounded-lg bg-primary/20 text-primary font-medium hover:bg-primary/30 transition-colors"
+                      className="px-3 py-1 rounded-lg bg-card text-chat-link font-medium hover:bg-muted transition-colors"
                     >
                       🎨 Open Whiteboard
                     </button>

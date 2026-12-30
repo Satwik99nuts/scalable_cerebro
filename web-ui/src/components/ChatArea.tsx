@@ -35,25 +35,25 @@ export default function ChatArea({ messages, isGenerating }: ChatAreaProps) {
             animate={{ opacity: 1, y: 0 }}
             className="flex items-start gap-4 max-w-[85%]"
           >
-            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-slate-50 border border-indigo-400/20 shadow-[0_0_10px_rgba(245,166,35,0.12)] flex items-center justify-center mt-1">
-              <span className="text-[10px] text-indigo-600 font-semibold">CB</span>
+            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-chat-user border border-chat-user-border flex items-center justify-center mt-1">
+              <span className="text-[10px] text-chat-link font-semibold">CB</span>
             </div>
             
             <div className="glass-panel px-5 py-3.5 rounded-2xl rounded-tl-sm self-start flex items-center gap-1.5 h-12">
               <motion.div
                 animate={{ scale: [1, 1.2, 1] }}
                 transition={{ repeat: Infinity, duration: 1.4, delay: 0 }}
-                className="w-1.5 h-1.5 rounded-full bg-indigo-600 shadow-[0_0_8px_rgba(245,166,35,0.6)]"
+                className="w-1.5 h-1.5 rounded-full bg-primary"
               />
               <motion.div
                 animate={{ scale: [1, 1.2, 1] }}
                 transition={{ repeat: Infinity, duration: 1.4, delay: 0.2 }}
-                className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(124,185,139,0.6)]"
+                className="w-1.5 h-1.5 rounded-full bg-chat-success"
               />
               <motion.div
                 animate={{ scale: [1, 1.2, 1] }}
                 transition={{ repeat: Infinity, duration: 1.4, delay: 0.4 }}
-                className="w-1.5 h-1.5 rounded-full bg-lavender shadow-[0_0_8px_rgba(167,139,250,0.6)]"
+                className="w-1.5 h-1.5 rounded-full bg-chat-info"
               />
             </div>
           </motion.div>
@@ -81,9 +81,9 @@ function MessageBubble({ message }: { message: Message }) {
   // Determine avatar style based on message type
   const getAvatarStyle = () => {
     if (isStudyGroupMsg) {
-      return "bg-gradient-to-br from-purple-600/30 to-blue-600/30 border border-purple-400/30 shadow-[0_0_10px_rgba(168,85,247,0.15)]";
+      return "bg-secondary border border-border";
     }
-    return "bg-slate-50 border border-indigo-400/20 shadow-[0_0_10px_rgba(245,166,35,0.12)]";
+    return "bg-chat-user border border-chat-user-border";
   };
 
   const getAvatarLabel = () => {
@@ -92,8 +92,8 @@ function MessageBubble({ message }: { message: Message }) {
   };
 
   const getAvatarTextColor = () => {
-    if (isStudyGroupMsg) return "text-violet-500";
-    return "text-indigo-600";
+    if (isStudyGroupMsg) return "text-chat-info";
+    return "text-chat-link";
   };
 
   return (
@@ -113,21 +113,19 @@ function MessageBubble({ message }: { message: Message }) {
         </div>
       )}
 
-      <div className="group relative max-w-[85%] md:max-w-[75%]">
+      <div className="group relative min-w-0 max-w-[85%] md:max-w-[75%]">
         <div
           className={cn(
             "px-5 py-3.5 text-[15px] leading-relaxed",
             isUser
-              ? "rounded-2xl rounded-tr-sm bg-indigo-600/8 border border-indigo-400/10 backdrop-blur-xl"
-              : "rounded-2xl rounded-tl-sm glass-panel"
+              ? "rounded-2xl rounded-tr-sm bg-chat-user text-chat-user-foreground border border-chat-user-border whitespace-pre-wrap break-words"
+              : "rounded-2xl rounded-tl-sm bg-card text-card-foreground border border-border shadow-sm"
           )}
         >
           {isUser ? (
             message.content
           ) : (
-            <div className="prose prose-invert prose-sm md:prose-base max-w-none break-words
-                         prose-p:leading-relaxed prose-pre:bg-slate-50 prose-pre:border prose-pre:border-slate-200
-                         prose-a:text-indigo-600 hover:prose-a:text-indigo-500 transition-colors">
+            <div className="prose chat-markdown prose-sm md:prose-base max-w-none break-words prose-p:leading-relaxed">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {message.content}
               </ReactMarkdown>
@@ -138,27 +136,34 @@ function MessageBubble({ message }: { message: Message }) {
         {/* Copy button appears on hover */}
         <div
           className={cn(
-            "absolute top-2 transition-opacity duration-200 opacity-0 group-hover:opacity-100",
+            "absolute top-2 transition-opacity duration-200 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
             isUser ? "-left-10" : "-right-10"
           )}
         >
           <button
             onClick={handleCopy}
-            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-400 hover:text-slate-900 transition-all shadow-md"
+            className="p-1.5 rounded-lg bg-card hover:bg-muted border border-border text-muted-foreground hover:text-foreground transition-all shadow-md"
             title="Copy"
           >
-            {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+            {copied ? <Check size={14} className="text-chat-success" /> : <Copy size={14} />}
           </button>
         </div>
       </div>
 
       {isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-emerald-500 flex items-center justify-center mt-1 border border-white/20 shadow-[0_0_10px_rgba(245,166,35,0.25)]">
-          <span className="text-[10px] font-bold text-study-900">S</span>
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center mt-1 border border-chat-user-border">
+          <span className="text-[10px] font-bold text-primary-foreground">S</span>
         </div>
       )}
     </motion.div>
 
+    {!isUser && !message.ragDebug && !!message.citations?.length && (
+      <ul className="ml-12 mt-2 space-y-1 text-xs text-muted-foreground" aria-label="Sources">
+        {message.citations.map((citation, i) => (
+          <li key={i} className="break-words"><span className="font-medium text-chat-link">Source:</span> {citation.source}{citation.page > 0 ? ` · p. ${citation.page}` : ""}</li>
+        ))}
+      </ul>
+    )}
     {/* RAG Debug Panel — only shown for assistant messages that have debug data */}
     {!isUser && message.ragDebug && (
       <div className="pl-12 mt-1">
