@@ -154,7 +154,7 @@ def retrieve_context(
 
     # 2. Record pre-rerank order for debug
     pre_rerank_sources = [
-        f"{r.get('source', '?')}:p{r.get('page', '?')}" for r in results
+        f"{str(r.get('source', '?')).split('|', 1)[-1]}:p{r.get('page', '?')}" for r in results
     ]
 
     # 3. Prepare payload for FlashRank reranker

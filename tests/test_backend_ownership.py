@@ -447,3 +447,98 @@ def test_failure_and_safety_errors_are_sanitized(monkeypatch, caplog):
     with pytest.raises(gateway.GatewayUnavailable):
         asyncio.run(gateway.gateway_acompletion(messages=[]))
     assert calls == ["groq-primary"]
+
+
+def test_local_flashcard_generation_without_redis(setup, monkeypatch):
+    """Owner can upload, generate, poll, read, review; another owner cannot."""
+    import asyncio
+    import threading
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    from sqlalchemy.orm import sessionmaker
+    import app.backend.main as main
+    from app.backend import local_flashcards
+    from app.learning import flashcard_engine
+    c, h, _, _, vector, auth = setup
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    monkeypatch.delenv("CEREBRO_FLASHCARD_WORKER", raising=False)
+    monkeypatch.setitem(sys.modules, "app.backend.tasks.flashcard_tasks", None)
+    monkeypatch.setitem(sys.modules, "app.backend.celery_app", None)
+    monkeypatch.setattr(local_flashcards, "_jobs", {})
+    db_gen = main.app.dependency_overrides[main.get_db]()
+    db = next(db_gen)
+    factory = sessionmaker(bind=db.bind)
+    db_gen.close()
+    monkeypatch.setattr(local_flashcards, "SessionLocal", factory)
+    source = auth.source_key("user_A", "study.txt")
+    assert c.post("/upload",headers=h(),files={"files":("study.txt",b"Plants use sunlight.")}).status_code == 200
+    # Stub only local vector contents; ownership and source selection remain real.
+    vector._col.get = lambda where, include: {"documents": ["Plants use sunlight to make sugar."]} if where == {"source": source} else {"documents": []}
+    entered, release = threading.Event(), threading.Event()
+    async def provider(**kwargs):
+        assert "Plants use sunlight" in kwargs["messages"][0]["content"]
+        entered.set()
+        while not release.is_set():
+            await asyncio.sleep(.01)
+        value = '{"cards":[{"front":"What do plants use?","back":"Sunlight."}]}'
+        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=types.SimpleNamespace(content=value))])
+    monkeypatch.setattr(flashcard_engine, "gateway_acompletion", provider)
+    try:
+        assert c.post("/flashcards/generate?filename=study.txt",headers=h("user_B")).status_code == 404
+        response = c.post("/flashcards/generate?filename=study.txt&count=1",headers=h())
+        assert response.status_code == 200 and response.json()["status"] == "processing"
+        task = response.json()["task_id"]
+        assert task.startswith("local-") and entered.wait(5)
+        assert c.get("/health").status_code == 200
+        assert c.get("/tasks/status/"+task,headers=h("user_B")).status_code == 404
+        assert c.post("/flashcards/generate?filename=study.txt",headers=h()).status_code == 409
+        release.set()
+        for _ in range(100):
+            result = c.get("/tasks/status/"+task,headers=h()).json()
+            if result["status"] in ("SUCCESS","FAILURE"): break
+            time.sleep(.02)
+        assert result == {"task_id": task, "status": "SUCCESS", "result": {"status":"success","generated_count":1}}
+        cards = c.get("/flashcards/due?filename=study.txt",headers=h()).json()["cards"]
+        assert len(cards) == 1 and cards[0]["back"] == "Sunlight."
+        card_id = cards[0]["id"]
+        assert c.get("/flashcards/due",headers=h("user_B")).json()["cards"] == []
+        assert c.post("/flashcards/review",headers=h("user_B"),json={"id":card_id,"rating":"good"}).json()["status"] == "error"
+        assert c.post("/flashcards/review",headers=h(),json={"id":card_id,"rating":"good"}).json()["status"] == "success"
+    finally:
+        release.set()
+
+
+def test_document_diagnostic_uses_verified_material_and_rejects_fake_evidence(setup, monkeypatch):
+    import json
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    from app.learning import diagnostic, curriculum_generator
+    c, h, _, _, vector, auth = setup
+    source = auth.source_key("user_A", "facts.txt")
+    text = "The Orion classroom experiment used seven blue marbles. The trial lasted 12 minutes."
+    assert c.post("/upload",headers=h(),files={"files":("facts.txt",text.encode())}).status_code == 200
+    vector._col.get = lambda where, include: {"documents": [text]} if where == {"source": source} else {"documents": []}
+    async def curriculum(filename):
+        assert filename == source
+        return {"subject":"Classroom experiment","topics":[{"name":"Experiment","bloom_level":1}]}
+    monkeypatch.setattr(curriculum_generator,"generate_curriculum_from_document",curriculum)
+    fake = dict(id="q1",text="What was the purpose of this space mission?",options=["Mars","Sun","Earth","Moon"],correct_option="Mars",topic="Experiment",bloom_level=1,explanation="It was Mars.",evidence="The mission studied Mars.")
+    good = dict(id="q2",text="What was the purpose of this space mission?",options=["seven blue marbles","red stones","coins","five balls"],correct_option="seven blue marbles",topic="Experiment",bloom_level=1,explanation="Made-up explanation",evidence="The Orion classroom experiment used seven blue marbles.")
+    questions = [fake,good]
+    async def provider(**kwargs):
+        assert text in kwargs["messages"][0]["content"]
+        value = json.dumps({"subject":"ignored","questions":questions})
+        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=types.SimpleNamespace(content=value))])
+    monkeypatch.setattr(diagnostic, "gateway_acompletion", provider)
+    assert c.post("/diagnostic/start?filename=facts.txt",headers=h("user_B")).status_code == 404
+    result = c.post("/diagnostic/start?filename=facts.txt",headers=h())
+    assert result.status_code == 200
+    output = result.json()
+    assert output["subject"] == "Classroom experiment" and len(output["questions"]) == 1
+    question = output["questions"][0]
+    assert question["id"] == "q2" and "_____" in question["text"] and "space mission" not in question["text"]
+    assert question["explanation"] == good["evidence"]
+    questions[:] = [fake]
+    assert c.post("/diagnostic/start?filename=facts.txt",headers=h()).status_code == 422

@@ -340,7 +340,12 @@ previously embedded documents if retrieval quality changes, since quantization
 can change distances slightly. The first retrieval may initialize the existing
 compact FlashRank model. Validate on a staging instance with representative
 documents; the memory budget of a 512 MiB instance is not guaranteed. Configure
-persistent storage or a separate secured Chroma service for shared vector access. A separate
+persistent storage or a separate secured Chroma service for shared vector access. Flashcard generation uses a bounded in-process job queue by default, with
+one active job per student, two active jobs per instance, 110-second generation
+timeout and temporary status records (15 minutes). Jobs may be interrupted by
+free-tier restarts; retry if the task expires. No Redis is required. Optional
+worker deployments must explicitly set `CEREBRO_FLASHCARD_WORKER=true`, a real
+`REDIS_URL`, shared `CHROMA_HOST` and a shared persistent database. A separate
 Celery worker uses `celery -A app.backend.celery_app worker --loglevel=info --pool=solo`
 with the same database and Redis service. Do not rely on local ephemeral SQLite,
 Chroma or session files for a multi-instance production service.

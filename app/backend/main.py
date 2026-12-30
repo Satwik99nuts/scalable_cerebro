@@ -168,14 +168,25 @@ async def start_diagnostic(filename: str | None = None, db: Session = Depends(ge
     from app.learning.diagnostic import generate_diagnostic_quiz
     from app.learning.curriculum_generator import generate_curriculum, generate_curriculum_from_document
     
+    document_context = None
     if filename:
-        data = await generate_curriculum_from_document(await asyncio.to_thread(allowed_source, user_id, filename))
+        source = await asyncio.to_thread(allowed_source, user_id, filename)
+        def fetch_context():
+            from app.rag import vector_store
+            docs = vector_store._col.get(where={"source": source}, include=["documents"]).get("documents") or []
+            return "\n\n".join(docs)[:12000]
+        document_context = await asyncio.to_thread(fetch_context)
+        if not document_context.strip():
+            raise HTTPException(422, "Document has no quiz-ready text")
+        data = await generate_curriculum_from_document(source)
     else:
         student = owned_student(db, user_id)
         subject = student.current_subject if student else "High School Physics"
         data = await generate_curriculum(subject)
-        
-    quiz = await generate_diagnostic_quiz(data["subject"], data["topics"])
+
+    quiz = await generate_diagnostic_quiz(data["subject"], data["topics"], document_context=document_context)
+    if not quiz.questions:
+        raise HTTPException(422, "Could not generate supported quiz questions. Try another document or try again.")
     return quiz
 
 def _update_streak_and_time(student, db: Session, minutes=5):
@@ -445,46 +456,62 @@ async def generate_file_flashcards(filename: str, count: int = 5, question_type:
     if not student:
         return {"status": "error", "message": "No student profile found"}
         
-    log.info("Queueing flashcard task for document: %s", filename)
-    from app.backend.tasks.flashcard_tasks import generate_flashcards_task
-    
-    # Dispatch background job
+    # Verify the source before creating any job. Local jobs require neither a broker
+    # nor a separate worker that cannot see the current instance's Chroma files.
     source = await asyncio.to_thread(allowed_source, user_id, filename)
+    if not (os.getenv("CEREBRO_FLASHCARD_WORKER") == "true" and os.getenv("REDIS_URL") and os.getenv("CHROMA_HOST")):
+        from app.backend.local_flashcards import start
+        task_id = start(user_id, filename, student.id, count, question_type)
+        return {"status": "processing", "task_id": task_id}
+
+    # Explicitly opted-in worker deployment must have shared Chroma and broker.
+    student_id = student.id
+    def dispatch():
+        from app.backend.tasks.flashcard_tasks import generate_flashcards_task
+        return generate_flashcards_task.apply_async(args=[source, count, question_type, student_id], task_id=task_id)
+
     task_id = str(uuid.uuid4())
     db.add(TaskOwner(task_id=task_id, owner=user_id))
     db.commit()
-    task = generate_flashcards_task.apply_async(args=[source, count, question_type, student.id], task_id=task_id)
-    return {"status": "processing", "task_id": task.id}
+    try:
+        await asyncio.to_thread(dispatch)
+    except Exception as exc:
+        log.warning("Flashcard worker dispatch failed (%s)", type(exc).__name__)
+        raise HTTPException(503, "Flashcard worker unavailable") from None
+    return {"status": "processing", "task_id": task_id}
 
 @app.get("/tasks/status/{task_id}")
 async def get_task_status(task_id: str, db: Session = Depends(get_db), user_id: str = Depends(principal)):
+    if task_id.startswith("local-"):
+        from app.backend.local_flashcards import status
+        return status(user_id, task_id)
     record = db.get(TaskOwner, task_id)
     if not record or record.owner != user_id:
         raise HTTPException(404, "Task not found")
-    """Common endpoint to poll the status of any Celery task by ID."""
-    try:
+    if not (os.getenv("CEREBRO_FLASHCARD_WORKER") == "true" and os.getenv("REDIS_URL") and os.getenv("CHROMA_HOST")):
+        raise HTTPException(404, "Task expired")
+
+    def result_status():
         from celery.result import AsyncResult
         from app.backend.celery_app import celery_app
-        
         result = AsyncResult(task_id, app=celery_app)
-        
         state = result.state
-        details = result.info
-        
-        response = {
-            "task_id": task_id,
-            "status": state
-        }
-        
+        response = {"task_id": task_id, "status": state}
         if state == "SUCCESS":
-            response["result"] = details
+            details = result.info
+            if isinstance(details, dict) and details.get("status") == "success":
+                response["result"] = {"status": "success", "generated_count": details.get("generated_count", 0)}
+            else:
+                response.update(status="FAILURE", result="Could not generate flashcards. Please try again.")
         elif state == "FAILURE":
-            response["result"] = str(details)
-            
+            response["result"] = "Could not generate flashcards. Please try again."
         return response
-    except Exception as e:
-        log.error("Failed to retrieve task status: %s", e)
-        raise HTTPException(status_code=500, detail=str(e))
+
+    try:
+        return await asyncio.to_thread(result_status)
+    except Exception as exc:
+        log.warning("Flashcard worker status failed (%s)", type(exc).__name__)
+        raise HTTPException(503, "Flashcard worker unavailable") from None
 
 @app.post("/flashcards/review")
 async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_db), user_id: str = Depends(principal)):
