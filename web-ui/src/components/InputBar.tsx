@@ -36,7 +36,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
 
   // Fetch documents for the picker — re-fetches every time the dropdown opens
   useEffect(() => {
-    if (!showDocPicker) return;
+    if (!showDocPicker || isDemo) return;
     const fetchDocs = async () => {
       try {
         const data = await safeFetch<{ documents: string[] }>(`${API_BASE}/documents`);
@@ -46,7 +46,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
       }
     };
     fetchDocs();
-  }, [showDocPicker]);
+  }, [showDocPicker, isDemo]);
 
   // Close doc picker when clicking outside
   useEffect(() => {
@@ -333,7 +333,7 @@ export default function InputBar({ onSendMessage, isGenerating, onStop, attached
             {/* Document Scope Picker */}
             <div className="relative" ref={docPickerRef}>
               <button
-                onClick={() => { setShowDocPicker(!showDocPicker); }}
+                onClick={() => { if (isDemo) onDemoLockTrigger?.(); else setShowDocPicker(!showDocPicker); }}
                 className={cn(
                   "p-2 rounded-full transition-colors flex items-center gap-1",
                   attachedDocuments.length > 0

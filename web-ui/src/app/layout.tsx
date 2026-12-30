@@ -1,4 +1,6 @@
 import { ClerkProvider } from "@clerk/nextjs";
+import { visualPreviewOnly } from "@/lib/preview-only";
+import { VisualPreviewProvider } from "@/components/VisualPreviewProvider";
 import type { Metadata } from "next";
 // Self-host the exact prior Latin font families/weights via npm. Builds no
 // longer depend on the Google Fonts loader or network access to Google.
@@ -26,14 +28,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const preview = visualPreviewOnly();
   return (
     <html lang="en">
       <body className="antialiased min-h-screen bg-background text-foreground">
-        <ClerkProvider>
-          <ThemeProvider>
-            {children}
-          </ThemeProvider>
-        </ClerkProvider>
+        {preview ? (
+          <VisualPreviewProvider enabled={true}><ThemeProvider>{children}</ThemeProvider></VisualPreviewProvider>
+        ) : (
+          <ClerkProvider><ThemeProvider>{children}</ThemeProvider></ClerkProvider>
+        )}
       </body>
     </html>
   );

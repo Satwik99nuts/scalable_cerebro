@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BookOpen, Brain, Users, Sparkles, Upload, BarChart3, ArrowRight, GraduationCap, Check, Layers, FileText, MessageSquare } from "lucide-react";
 import { SignInButton, Show, UserButton } from "@clerk/nextjs";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useVisualPreview } from "@/components/VisualPreviewProvider";
 
 const features = [
   { title:"Understand anything", desc:"Ask about your study material, get explanations and inspect cited sources.", icon:Brain, color:"text-chat-link"},
@@ -15,6 +16,7 @@ const features = [
 ];
 
 export default function LandingPage(){
+  const preview = useVisualPreview();
   return (
     <div className="landing-study h-dvh overflow-y-auto bg-background text-foreground font-[family-name:var(--font-body)]">
       <header className="sticky top-0 z-30 bg-card border-b border-border">
@@ -24,11 +26,13 @@ export default function LandingPage(){
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle/>
             <Link href="/app?demo=true" className="hidden sm:inline-flex px-3 py-2.5 rounded-xl border border-border hover:bg-muted text-xs font-semibold">Demo</Link>
-            <Show when="signed-in"><Link href="/app" className="px-3 sm:px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90">Open app</Link><UserButton/></Show>
-            <Show when="signed-out"><SignInButton mode="modal"><button className="px-3 sm:px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90">Log in</button></SignInButton></Show>
+            {preview ? <Link href="/app?demo=true" className="px-3 sm:px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold">Open visual demo</Link> : <>{/* Clerk controls are rendered only with configured auth. */}            <Show when="signed-in"><Link href="/app" className="px-3 sm:px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90">Open app</Link><UserButton/></Show>
+            <Show when="signed-out"><SignInButton mode="modal"><button className="px-3 sm:px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90">Log in</button></SignInButton></Show></>}
+
           </div>
         </div>
       </header>
+      {preview && <div role="status" className="px-4 py-3 bg-secondary border-b border-border text-center text-xs font-semibold text-chat-link">Design preview · Synthetic sample data only. Account and backend functions are disabled.</div>}
       <main className="max-w-[1280px] mx-auto px-4 sm:px-8 pb-16">
         <section className="grid lg:grid-cols-[1.05fr_.95fr] items-center gap-6 lg:gap-10 py-12 lg:py-20">
           <div>
@@ -36,7 +40,7 @@ export default function LandingPage(){
             <h1 className="font-heading font-bold text-[clamp(2.8rem,6vw,5.6rem)] tracking-[-.065em] leading-[1.05] max-w-3xl">A smarter way to <span className="text-chat-link">learn.</span></h1>
             <p className="mt-6 text-base md:text-lg text-muted-foreground leading-relaxed max-w-lg">Turn your notes into clear explanations, practice questions and a personal learning plan. Everything lives in one focused workspace.</p>
             <div className="flex flex-wrap gap-3 mt-8">
-              <Link href="/sign-up" className="rounded-xl bg-primary text-primary-foreground px-6 py-3.5 text-sm font-semibold inline-flex gap-3 items-center hover:opacity-90">Start learning free <ArrowRight size={18}/></Link>
+              <Link href={preview ? "/app?demo=true" : "/sign-up"} className="rounded-xl bg-primary text-primary-foreground px-6 py-3.5 text-sm font-semibold inline-flex gap-3 items-center hover:opacity-90">{preview ? "Open visual preview" : "Start learning free"} <ArrowRight size={18}/></Link>
               <Link href="/app?demo=true" className="rounded-xl border border-border bg-card text-card-foreground px-6 py-3.5 text-sm font-semibold hover:bg-muted">Explore the demo</Link>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-2 mt-7 text-xs text-muted-foreground font-medium">

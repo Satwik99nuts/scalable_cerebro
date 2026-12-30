@@ -60,10 +60,11 @@ export default function LearningPath({ onTopicSelect, isDemo = false }: Learning
   const [selectedDoc, setSelectedDoc] = useState<string>("");
 
   useEffect(() => {
+    if (isDemo) return;
     safeFetch<{ documents: string[] }>(`${API_BASE}/documents`)
       .then((data) => setDocuments(data?.documents || []))
       .catch((err) => console.error("Failed to fetch documents:", err));
-  }, []);
+  }, [isDemo]);
 
   useEffect(() => {
     if (isDemo) {

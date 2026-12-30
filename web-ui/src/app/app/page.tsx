@@ -7,7 +7,9 @@ import DocumentModal from "@/components/DocumentModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Menu, FileText, Download, Clock3, ChevronRight, GraduationCap, Sparkles } from "lucide-react";
 import Hero from "@/components/Hero";
-import ChatArea from "@/components/ChatArea";
+import ChatArea, { type Message } from "@/components/ChatArea";
+import { useVisualPreview } from "@/components/VisualPreviewProvider";
+import { previewMessages } from "@/lib/visual-preview-chat";
 import InputBar from "@/components/InputBar";
 import HistoryModal from "@/components/HistoryModal";
 import Dashboard from "@/components/Dashboard";
@@ -28,17 +30,43 @@ import { motion, AnimatePresence } from "framer-motion";
 export default function Home() {
   return (
     <Suspense fallback={<div className="h-screen w-full bg-study-900" />}>
-      <HomeContent />
+      <HomeRouter />
     </Suspense>
   );
 }
 
-function HomeContent() {
-  const searchParams = useSearchParams();
-  const isDemo = searchParams.get("demo") === "true";
-  const { user } = useUser();
+function HomeRouter() {
+  const preview = useVisualPreview();
+  return preview ? <PreviewHome /> : <ConnectedHome />;
+}
 
-  const { messages, isGenerating, sendMessage, stopGeneration, clearChat, loadSession, attachedDocuments, toggleDocument, isSpeaking, stopSpeaking, sessionId, studyGroupMode, toggleStudyGroupMode } = useChatWebSocket();
+function ConnectedHome() {
+  const searchParams = useSearchParams();
+  const { user } = useUser();
+  const chat = useChatWebSocket();
+  return <HomeContent chat={chat} isDemo={searchParams.get("demo") === "true"} learnerName={user?.firstName || undefined} />;
+}
+
+function PreviewHome() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [studyGroupMode, setStudyGroupMode] = useState(false);
+  const [attachedDocuments, setAttachedDocuments] = useState<string[]>([]);
+  const sample = () => { setMessages(previewMessages); setAttachedDocuments(["Sample biology notes.pdf"]); };
+  const clear = () => { setMessages([]); setAttachedDocuments([]); setStudyGroupMode(false); };
+  const chat: ReturnType<typeof useChatWebSocket> = {
+    messages, isGenerating: false, sendMessage: async () => {}, stopGeneration: () => {},
+    clearChat: clear, loadSession: async () => sample(), sessionId: null,
+    attachedDocuments, toggleDocument: (doc) => { if (doc === null) setAttachedDocuments([]); else setAttachedDocuments(prev => prev.includes(doc) ? prev.filter(d => d !== doc) : [...prev, doc]); },
+    isSpeaking: false, stopSpeaking: () => {}, studyGroupMode,
+    toggleStudyGroupMode: () => setStudyGroupMode(prev => !prev),
+  };
+  return <HomeContent chat={chat} isDemo={true} visualOnly={true} onPreviewSample={sample}/>;
+}
+
+function HomeContent({chat, isDemo, learnerName, visualOnly = false, onPreviewSample}: {
+  chat: ReturnType<typeof useChatWebSocket>; isDemo: boolean; learnerName?: string; visualOnly?: boolean; onPreviewSample?: () => void;
+}) {
+  const { messages, isGenerating, sendMessage, stopGeneration, clearChat, loadSession, attachedDocuments, toggleDocument, isSpeaking, stopSpeaking, sessionId, studyGroupMode, toggleStudyGroupMode } = chat;
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [currentView, setCurrentView] = useState("chat");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -146,12 +174,12 @@ function HomeContent() {
   }, [sendMessage, isDemo]);
 
   const handleDocumentToggle = useCallback((name: string | null) => {
-    if (isDemo) {
+    if (isDemo && !visualOnly) {
       setShowDemoLock(true);
       return;
     }
     toggleDocument(name);
-  }, [toggleDocument, isDemo]);
+  }, [toggleDocument, isDemo, visualOnly]);
 
   const handleFileUpload = useCallback(async (files: FileList) => {
     if (isDemo) {
@@ -221,6 +249,7 @@ function HomeContent() {
             <LearningPath
               isDemo={isDemo}
               onTopicSelect={(topic, documentName) => {
+                if (isDemo) { if (visualOnly) { onPreviewSample?.(); setCurrentView("chat"); } else setShowDemoLock(true); return; }
                 setCurrentView("chat");
                 if (documentName && !attachedDocuments.includes(documentName)) {
                   handleDocumentToggle(documentName);
@@ -244,7 +273,7 @@ function HomeContent() {
       case "parent":
         return (
           <motion.div key="parent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <ParentView onDemoLockTrigger={() => setShowDemoLock(true)} />
+            <ParentView isDemo={isDemo} onDemoLockTrigger={() => setShowDemoLock(true)} />
           </motion.div>
         );
       case "subject-explore":
@@ -283,7 +312,8 @@ function HomeContent() {
               className="flex-1 min-h-0 flex flex-col w-full overflow-y-auto"
             >
               <Hero
-                learnerName={isDemo ? undefined : user?.firstName || undefined}
+                learnerName={isDemo ? undefined : learnerName}
+                onPreviewSample={onPreviewSample}
                 isDemo={isDemo}
                 onDemoLockTrigger={() => setShowDemoLock(true)}
                 onSelectPrompt={(prompt) => {
@@ -291,6 +321,7 @@ function HomeContent() {
                   if (p === "diagnostic quiz" || p === "quiz") setCurrentView("quiz");
                   else if (p === "flashcard") setCurrentView("flashcards");
                   else if (p === "learning roadmap") setCurrentView("learning-path");
+                  else if (visualOnly) onPreviewSample?.();
                   else handleSendMessage(prompt);
                 }}
                 onFileUpload={handleFileUpload}
@@ -329,7 +360,7 @@ function HomeContent() {
         mobileOpen={mobileNavOpen}
         onMobileClose={() => setMobileNavOpen(false)}
         onNewChat={() => {
-          if (isDemo) { setShowDemoLock(true); return; }
+          if (isDemo && !visualOnly) { setShowDemoLock(true); return; }
           clearChat();
           setCurrentView("chat");
         }}
@@ -354,12 +385,13 @@ function HomeContent() {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden md:flex items-center gap-1.5 rounded-full bg-secondary border border-border px-3 py-1.5 text-[11px] font-semibold text-chat-link"><span className="size-1.5 rounded-full bg-primary"/>{isDemo ? "Demo" : "Study session"}</span>
-            {messages.length > 0 && <button onClick={handleExportChat} aria-label="Export chat" title="Export chat" className="flex p-2 rounded-xl border border-border hover:bg-muted"><Download size={18}/></button>}
+            <span className="hidden md:flex items-center gap-1.5 rounded-full bg-secondary border border-border px-3 py-1.5 text-[11px] font-semibold text-chat-link"><span className="size-1.5 rounded-full bg-primary"/>{visualOnly ? "Visual demo · sample data" : isDemo ? "Demo" : "Study session"}</span>
+            {messages.length > 0 && !visualOnly && <button onClick={handleExportChat} aria-label="Export chat" title="Export chat" className="flex p-2 rounded-xl border border-border hover:bg-muted"><Download size={18}/></button>}
             <button onClick={openSources} aria-label="Study sources" className="flex items-center gap-2 border rounded-xl border-border px-3 py-2 hover:bg-muted text-xs font-medium"><FileText size={18}/><span className="hidden sm:inline">Sources</span></button>
             <span className="lg:hidden"><ThemeToggle/></span>
           </div>
         </header>
+        {visualOnly && <div role="status" className="bg-secondary text-chat-link border-b border-border px-4 py-2 text-center text-[11px] font-semibold shrink-0">Visual preview · No login, live backend, or real account data.</div>}
         <div className="min-h-0 flex flex-1">
           <main className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden" aria-label={viewTitle[currentView] || "AI tutor"}>
         <AnimatePresence mode="wait">

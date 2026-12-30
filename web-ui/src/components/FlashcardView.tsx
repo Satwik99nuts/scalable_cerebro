@@ -53,10 +53,11 @@ export default function FlashcardView({ selectedDoc: propSelectedDoc, isDemo = f
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   useEffect(() => {
+    if (isDemo) return;
     safeFetch<{ documents: string[] }>(`${API_BASE}/documents`)
       .then((data) => setDocuments(data?.documents || []))
       .catch((err) => console.error("Failed to fetch documents:", err));
-  }, []);
+  }, [isDemo]);
 
   const fetchDueCards = useCallback(async () => {
     if (isDemo) {

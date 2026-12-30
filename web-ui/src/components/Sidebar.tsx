@@ -7,6 +7,7 @@ import { useUser, UserButton } from "@clerk/nextjs";
 import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useVisualPreview } from "./VisualPreviewProvider";
 
 interface RecentChat { id: string; title: string; updated_at: string; }
 
@@ -23,11 +24,7 @@ const groups = [
   ] },
 ];
 
-export default function Sidebar({
-  onNewChat, onOpenHistory, onExportChat, onOpenSources, onSelectSession, currentView = "chat",
-  onSelectView, refreshTrigger, studyGroupMode = false, onToggleStudyGroup, isDemo = false,
-  mobileOpen = false, onMobileClose,
-}: {
+type SidebarProps = {
   onNewChat?: () => void;
   onOpenHistory?: () => void;
   onExportChat?: () => void;
@@ -41,15 +38,28 @@ export default function Sidebar({
   isDemo?: boolean;
   mobileOpen?: boolean;
   onMobileClose?: () => void;
-}) {
+};
+
+export default function Sidebar(props: SidebarProps) {
+  const preview = useVisualPreview();
+  return preview ? <SidebarContent {...props} isDemo={true} preview={true} /> : <ConnectedSidebar {...props}/>;
+}
+function ConnectedSidebar(props: SidebarProps) {
+  const { user } = useUser();
+  return <SidebarContent {...props} userId={user?.id} userName={user?.fullName || undefined} profileControl={<UserButton/>}/>;
+}
+function SidebarContent({
+  onNewChat, onOpenHistory, onExportChat, onOpenSources, onSelectSession, currentView = "chat",
+  onSelectView, refreshTrigger, studyGroupMode = false, onToggleStudyGroup, isDemo = false,
+  mobileOpen = false, onMobileClose, userId, userName, profileControl, preview = false,
+}: SidebarProps & {userId?: string; userName?: string; profileControl?: React.ReactNode; preview?: boolean}) {
   const [collapsed, setCollapsed] = useState(false);
   const [recentChats, setRecentChats] = useState<RecentChat[]>([]);
-  const { user } = useUser();
 
   useEffect(() => {
     const controller = new AbortController();
     const fetchRecent = async () => {
-      if (isDemo || !user?.id) { setRecentChats([]); return; }
+      if (isDemo || !userId) { setRecentChats([]); return; }
       try {
         const res = await fetch(`${API_BASE}/sessions`, { signal: controller.signal });
         if (!res.ok) return;
@@ -60,7 +70,7 @@ export default function Sidebar({
     fetchRecent();
     const interval = setInterval(fetchRecent, 30000);
     return () => { controller.abort(); clearInterval(interval); };
-  }, [refreshTrigger, isDemo, user?.id]);
+  }, [refreshTrigger, isDemo, userId]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -129,8 +139,8 @@ export default function Sidebar({
         <div className="border-t border-border p-3 shrink-0">
           {!collapsed && <div className="mb-2 flex items-center justify-between px-2 text-xs text-muted-foreground"><span>{isDemo ? "Demo workspace" : "Your workspace"}</span><ThemeToggle/></div>}
           <div className={cn("flex items-center gap-3 rounded-xl bg-secondary p-2", collapsed && "lg:flex-col")}>
-            <UserButton />
-            <div className={cn("min-w-0 flex-1",labelClass)}><p className="truncate text-sm font-semibold">{user?.fullName || "Guest learner"}</p><p className="text-xs text-muted-foreground">{isDemo ? "Explore a sample" : "Student account"}</p></div>
+            {profileControl || <span aria-hidden="true" className="size-8 rounded-full flex items-center justify-center bg-primary text-primary-foreground font-semibold text-xs">D</span>}
+            <div className={cn("min-w-0 flex-1",labelClass)}><p className="truncate text-sm font-semibold">{userName || "Guest learner"}</p><p className="text-xs text-muted-foreground">{preview ? "Visual preview" : isDemo ? "Explore a sample" : "Student account"}</p></div>
             {collapsed && <ThemeToggle/>}
           </div>
         </div>

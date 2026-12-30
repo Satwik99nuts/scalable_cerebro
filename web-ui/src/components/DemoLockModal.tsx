@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Lock, Crown, ArrowRight, X } from "lucide-react";
 import Link from "next/link";
+import { useVisualPreview } from "./VisualPreviewProvider";
 
 interface DemoLockModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface DemoLockModalProps {
 }
 
 export default function DemoLockModal({ isOpen, onClose }: DemoLockModalProps) {
+  const preview = useVisualPreview();
   return (
     <AnimatePresence>
       {isOpen && (
@@ -43,21 +45,21 @@ export default function DemoLockModal({ isOpen, onClose }: DemoLockModalProps) {
               </div>
               
               <h3 className="text-2xl font-[family-name:var(--font-heading)] font-bold text-foreground mb-2">
-                Unlock Full Access
+                {preview ? "Visual preview only" : "Unlock Full Access"}
               </h3>
               
               <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
-                You&apos;re in Demo Mode. To chat with the AI tutor, generate custom flashcards, or upload your own documents, please create a free account.
+                {preview ? "This isolated design preview uses only sample data. Signing in, uploading documents and live API calls are disabled here." : "You are in Demo Mode. Create a free account to use the AI tutor, generate custom flashcards, or upload your own documents."}
               </p>
               
               <div className="w-full space-y-3">
-                <Link
+                {!preview && <Link
                   href="/sign-up"
                   className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all shadow-md shadow-indigo-200/50 flex items-center justify-center gap-2"
                 >
                   Create Free Account
                   <ArrowRight className="w-4 h-4" />
-                </Link>
+                </Link>}
                 
                 <button
                   onClick={onClose}

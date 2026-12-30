@@ -35,10 +35,11 @@ export default function DiagnosticQuiz({ isDemo = false, onDemoLockTrigger }: { 
   const [selectedDoc, setSelectedDoc] = useState<string>("");
 
   useEffect(() => {
+    if (isDemo) return;
     safeFetch<{ documents: string[] }>(`${API_BASE}/documents`)
       .then((data) => setDocuments(data?.documents || []))
       .catch((err) => console.error("Failed to fetch documents:", err));
-  }, []);
+  }, [isDemo]);
 
   const startQuiz = async () => {
     if (isDemo) {

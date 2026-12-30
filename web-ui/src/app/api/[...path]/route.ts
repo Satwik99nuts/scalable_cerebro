@@ -1,7 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
+import { visualPreviewOnly } from "@/lib/preview-only";
 
 async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  if (visualPreviewOnly()) return NextResponse.json({ error: "Visual preview only. Live backend is disabled." }, { status: 503, headers: {"Cache-Control": "no-store"} });
   const { path } = await params;
   const { getToken } = await auth();
   const token = await getToken();

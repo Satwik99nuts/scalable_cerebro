@@ -12,9 +12,9 @@ const actions = [
   { icon: Layers, title: "Build a learning path", description: "Plan your next learning steps", prompt: "learning roadmap", tint: "text-chat-link" },
 ];
 
-export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, isDemo, onDemoLockTrigger, learnerName }: {
+export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, isDemo, onDemoLockTrigger, learnerName, onPreviewSample }: {
   onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void;
-  isDemo?: boolean; onDemoLockTrigger?: () => void; learnerName?: string;
+  isDemo?: boolean; onDemoLockTrigger?: () => void; learnerName?: string; onPreviewSample?: () => void;
 }) {
   const [subjectInput, setSubjectInput] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
@@ -65,6 +65,7 @@ export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, i
       {isDemo && <section className="flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-2xl bg-secondary border border-border p-4 sm:p-5">
         <span className="rounded-xl bg-card p-3 text-chat-link"><Sparkles size={21}/></span>
         <div className="flex-1 min-w-0"><h3 className="text-sm font-semibold">Explore the demo</h3><p className="text-xs mt-1 text-muted-foreground">Try sample quizzes or flashcards. Create an account to study your own documents.</p></div>
+        {onPreviewSample && <button onClick={onPreviewSample} className="bg-card text-card-foreground border border-border hover:bg-muted rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2 shrink-0">View sample chat <MessageSquare size={15}/></button>}
         <button onClick={()=>onSelectPrompt("quiz")} className="bg-primary text-primary-foreground rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2 shrink-0 hover:opacity-90">Try sample quiz <ArrowRight size={15}/></button>
       </section>}
       <section>

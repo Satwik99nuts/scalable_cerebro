@@ -19,12 +19,18 @@ interface StudentProfile {
   study_streak: number;
 }
 
-export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: () => void }) {
+export default function ParentView({ onDemoLockTrigger, isDemo = false }: { onDemoLockTrigger?: () => void; isDemo?: boolean }) {
   const [data, setData] = useState<ParentData | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (isDemo) {
+      setData({summary: "Illustrative sample progress. This is not a real account.", mastered_topics:2, in_progress_topics:2, total_study_time_mins: 420});
+      setProfile({name:"Sample learner",interests:["science"],current_subject:"Physics 101",study_streak:12});
+      setLoading(false);
+      return;
+    }
     const fetchData = async () => {
       try {
         const [parentData, profileData] = await Promise.all([
@@ -40,7 +46,7 @@ export default function ParentView({ onDemoLockTrigger }: { onDemoLockTrigger?: 
       }
     };
     fetchData();
-  }, []);
+  }, [isDemo]);
 
   if (loading) {
     return (
