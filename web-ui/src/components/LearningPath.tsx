@@ -21,19 +21,19 @@ interface PathData {
 const statusConfig: Record<string, { icon: React.ReactNode; color: string; dotColor: string; label: string }> = {
   mastered: {
     icon: <CheckCircle2 className="w-5 h-5" />,
-    color: "text-emerald-600",
+    color: "text-chat-success",
     dotColor: "bg-emerald-500 border-sage-bright shadow-[0_0_10px_rgba(124,185,139,0.3)]",
     label: "Mastered",
   },
   "in-progress": {
     icon: <BookOpen className="w-5 h-5" />,
-    color: "text-indigo-600",
+    color: "text-chat-link",
     dotColor: "bg-indigo-600 border-amber-bright shadow-[0_0_10px_rgba(245,166,35,0.3)]",
     label: "In Progress",
   },
   "not-started": {
     icon: <Circle className="w-5 h-5" />,
-    color: "text-slate-300",
+    color: "text-muted-foreground",
     dotColor: "bg-foreground/15 border-foreground/25",
     label: "Not Started",
   },
@@ -117,16 +117,16 @@ export default function LearningPath({ onTopicSelect, isDemo = false }: Learning
         <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h2 className="font-serif text-3xl font-bold mb-1">
-              My <span className="text-gradient">Learning Path</span>
+              My <span className="text-chat-link">Learning Path</span>
             </h2>
-            <p className="text-slate-400">{data?.subject || "General Subject"}</p>
+            <p className="text-muted-foreground">{data?.subject || "General Subject"}</p>
           </div>
           {documents.length > 0 && (
             <select
               value={selectedDoc}
               onChange={(e) => setSelectedDoc(e.target.value)}
-              className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-indigo-400/50 min-w-[200px]"
-              style={{ color: "black", background: "white" }}
+              className="bg-card text-card-foreground border border-border rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-indigo-400/50 min-w-[200px]"
+
             >
               <option value="">General Subject</option>
               {documents.map((doc) => (
@@ -138,9 +138,9 @@ export default function LearningPath({ onTopicSelect, isDemo = false }: Learning
 
         {topics.length === 0 ? (
           <div className="text-center py-20">
-            <MapPin className="w-12 h-12 text-slate-900/15 mx-auto mb-4" />
-            <p className="text-slate-400 text-lg mb-2">No learning path yet</p>
-            <p className="text-slate-300 text-sm">Take a diagnostic quiz to generate your personalized roadmap.</p>
+            <MapPin className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground text-lg mb-2">No learning path yet</p>
+            <p className="text-muted-foreground text-sm">Take a diagnostic quiz to generate your personalized roadmap.</p>
           </div>
         ) : (
           <div className="relative ml-5">
@@ -174,28 +174,28 @@ export default function LearningPath({ onTopicSelect, isDemo = false }: Learning
                         ? "bg-indigo-600/5 border-indigo-400/15 hover:border-indigo-400/30 shadow-[0_0_20px_rgba(245,166,35,0.04)]"
                         : topic.status === "mastered"
                         ? "bg-emerald-500/5 border-sage/10 hover:border-sage/20"
-                        : "bg-white border-slate-200 hover:border-slate-300"
+                        : "bg-card text-card-foreground border-border hover:border-border"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h3 className={`text-lg font-semibold flex items-center gap-2 ${topic.status === "not-started" ? "text-slate-400" : "text-slate-900"}`}>
+                          <h3 className={`text-lg font-semibold flex items-center gap-2 ${topic.status === "not-started" ? "text-muted-foreground" : "text-foreground"}`}>
                             {topic.name}
-                            <MessageSquareShare className="w-4 h-4 text-transparent group-hover:text-indigo-600 transition-colors" />
+                            <MessageSquareShare className="w-4 h-4 text-transparent group-hover:text-chat-link transition-colors" />
                           </h3>
                           {isActive && (
                             <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
                           )}
                         </div>
-                        <p className="text-sm text-slate-400 leading-relaxed mb-3">{topic.description}</p>
+                        <p className="text-sm text-muted-foreground leading-relaxed mb-3">{topic.description}</p>
                         <div className="flex items-center gap-3 flex-wrap">
                           <span className={`text-xs flex items-center gap-1 ${config.color}`}>
                             {config.icon}
                             {config.label}
                             {topic.score > 0 && ` (${Math.round(topic.score * 100)}%)`}
                           </span>
-                          <span className="text-xs text-slate-900/15 px-2 py-0.5 rounded-full border border-slate-200">
+                          <span className="text-xs text-muted-foreground px-2 py-0.5 rounded-full border border-border">
                             Bloom&apos;s L{topic.bloom_level}: {bloomLabels[topic.bloom_level] || "Unknown"}
                           </span>
                         </div>

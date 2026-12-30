@@ -25,34 +25,35 @@ export default function DemoLockModal({ isOpen, onClose }: DemoLockModalProps) {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
-            className="bg-white border border-slate-200 rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl shadow-slate-200/50 relative"
+            className="bg-card text-card-foreground border border-border rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl shadow-slate-200/50 relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+              aria-label="Close dialog"
+              className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-muted transition-colors"
             >
-              <X className="w-5 h-5 text-slate-400" />
+              <X className="w-5 h-5 text-muted-foreground" />
             </button>
 
             <div className="flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mb-5 relative">
-                <Lock className="w-8 h-8 text-indigo-600" />
-                <Crown className="w-4 h-4 text-indigo-400 absolute -bottom-1 -right-1 drop-shadow-md" />
+              <div className="w-16 h-16 rounded-2xl bg-secondary border border-border flex items-center justify-center mb-5 relative">
+                <Lock className="w-8 h-8 text-chat-link" />
+                <Crown className="w-4 h-4 text-chat-warning absolute -bottom-1 -right-1 drop-shadow-md" />
               </div>
               
-              <h3 className="text-2xl font-[family-name:var(--font-heading)] font-bold text-slate-900 mb-2">
+              <h3 className="text-2xl font-[family-name:var(--font-heading)] font-bold text-foreground mb-2">
                 Unlock Full Access
               </h3>
               
-              <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+              <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
                 You&apos;re in Demo Mode. To chat with the AI tutor, generate custom flashcards, or upload your own documents, please create a free account.
               </p>
               
               <div className="w-full space-y-3">
                 <Link
-                  href="/login"
-                  className="w-full py-3.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-all shadow-md shadow-indigo-200/50 flex items-center justify-center gap-2"
+                  href="/sign-up"
+                  className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all shadow-md shadow-indigo-200/50 flex items-center justify-center gap-2"
                 >
                   Create Free Account
                   <ArrowRight className="w-4 h-4" />
@@ -60,7 +61,7 @@ export default function DemoLockModal({ isOpen, onClose }: DemoLockModalProps) {
                 
                 <button
                   onClick={onClose}
-                  className="w-full py-3 rounded-xl bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200 transition-all"
+                  className="w-full py-3 rounded-xl bg-secondary text-chat-link font-semibold hover:bg-muted transition-all"
                 >
                   Keep Exploring Demo
                 </button>

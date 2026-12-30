@@ -26,6 +26,8 @@ for (const [theme, palette] of Object.entries({ light, dark })) {
     ...['background','card','sidebar','muted','secondary','popover'].map(bg=>['muted-foreground',bg]),
     ...['chat-info','chat-danger','chat-success','chat-warning'].flatMap(fg=>['card','secondary','background'].map(bg=>[fg,bg])),
     ['primary','sidebar'], ['chat-info','secondary'],
+    ['hero-text','hero-olive'], ['hero-gold','hero-olive'],
+    ['hero-subtext','hero-olive'], ['orbit-ink','orbit-paper'],
   ];
   for(const [fg,bg] of pairs) {
     const actual = ratio(palette[fg],palette[bg]);
@@ -39,3 +41,23 @@ for (const [theme, palette] of Object.entries({ light, dark })) {
 }
 assert.ok(!readFileSync(new URL('../src/components/ChatArea.tsx', import.meta.url),'utf8').includes('prose-invert'), 'no unconditional inverted prose');
 console.log(`${checked} light/dark contrast pairs pass (4.5:1 normal text, 3:1 focus indicators)`);
+
+const workspace = readFileSync(new URL('../src/app/app/page.tsx', import.meta.url),'utf8');
+const sidebar = readFileSync(new URL('../src/components/Sidebar.tsx', import.meta.url),'utf8');
+const chat = readFileSync(new URL('../src/components/ChatArea.tsx', import.meta.url),'utf8');
+assert.match(workspace, /h-dvh/);
+assert.match(workspace, /<WorkspaceContext/);
+assert.match(workspace, /<DemoLockModal/);
+assert.match(workspace, /Open navigation/);
+assert.match(sidebar, /mobileOpen/);
+assert.match(sidebar, /aria-current/);
+assert.match(chat, /text-card-foreground/);
+assert.match(chat, /text-chat-user-foreground/);
+assert.match(chat, /aria-live="polite"/);
+for (const file of ['RagDebugPanel','DiagnosticQuiz','FlashcardView']) {
+  const code = readFileSync(new URL(`../src/components/${file}.tsx`, import.meta.url),'utf8');
+  assert.match(code, /text-muted-foreground/);
+  assert.match(code, /text-chat-(link|success|danger)/);
+  assert.doesNotMatch(code, /prose-invert/);
+}
+console.log('Responsive workspace, accessible navigation, readable conversation and activity controls: source checks passed.');

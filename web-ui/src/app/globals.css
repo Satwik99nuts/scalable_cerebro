@@ -408,3 +408,56 @@ html, body {
   border-color: var(--chat-focus);
   box-shadow: 0 0 0 1px var(--chat-focus);
 }
+
+/* Redesign preview: olive, sage, warm cream and gold. Preserve semantic
+   chat colors, so assistant, refusal, code and citations remain legible. */
+:root {
+  --hero-olive: #354332;
+  --hero-text: #FAF7E8;
+  --hero-gold: #E9C985;
+  --hero-subtext: #F0EDD8;
+  --orbit-paper: #F7F1DC;
+  --orbit-ink: #354332;
+}
+.dark {
+  --hero-olive: #26392D;
+  --hero-text: #FAF7E8;
+  --hero-gold: #E9C985;
+  --hero-subtext: #EAE8D6;
+  --orbit-paper: #F7F1DC;
+  --orbit-ink: #354332;
+  color-scheme: dark;
+}
+.hero-olive { background: var(--hero-olive); color: var(--hero-text); }
+.hero-kicker, .hero-accent { color: var(--hero-gold); }
+.hero-subtext { color: var(--hero-subtext); }
+.hero-art { isolation: isolate; }
+.study-orbit { position: absolute; border: 1px solid color-mix(in srgb,var(--hero-gold),transparent 65%); border-radius: 50%; width: 225px; height: 225px; pointer-events:none; }
+.orbit-two { width: 260px; height: 260px; border-style:dashed; transform: rotate(15deg); opacity:.55; }
+.orbit-book { width: 158px; min-height: 178px; padding:18px; background:var(--orbit-paper); color:var(--orbit-ink); transform:rotate(-9deg); border-radius:15px; border:1px solid color-mix(in srgb,var(--hero-gold),transparent 35%); }
+.orbit-line { height:5px; border-radius:10px; background:color-mix(in srgb,var(--orbit-ink),transparent 66%); }
+.orbit-chip { position:absolute; border-radius:12px; display:flex; align-items:center; gap:7px; background:var(--orbit-paper); color:var(--orbit-ink); font-size:10px; font-weight:700; padding:10px 12px; box-shadow:0 8px 30px #0003; white-space:nowrap; }
+.orbit-chip-a { top: 8%; right: 4%; transform:rotate(6deg); }
+.orbit-chip-b { bottom: 8%; left: 1%; transform:rotate(-4deg); }
+.orbit-star { position:absolute;color:var(--hero-gold);font-size:24px; }
+.orbit-star-a { top:1%;left:12%; }.orbit-star-b { bottom:1%;right:8%; }
+.workspace-shell { isolation:isolate; }
+.workspace-shell .workspace-nav { transition:width .2s ease; }
+.workspace-shell .chat-composer { border-color:var(--border); }
+.workspace-shell .chat-markdown { min-width:0; }
+.workspace-shell .workspace-home { min-height:min-content; }
+.workspace-shell .workspace-tile { transition:border-color .2s, box-shadow .2s, transform .2s; }
+.workspace-shell .workspace-tile:hover { transform:translateY(-2px); }
+@media (max-width: 640px) {
+  .hero-art { min-height: 160px; }
+  .study-orbit { width: 188px;height:188px; }
+  .orbit-two { width:210px;height:210px; }
+  .orbit-book { transform:rotate(-8deg) scale(.88); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .workspace-shell *, .workspace-shell *::before, .workspace-shell *::after {
+    scroll-behavior:auto !important; animation-duration:.01ms !important;
+    transition-duration:.01ms !important;
+  }
+  .workspace-shell .workspace-tile:hover { transform:none; }
+}

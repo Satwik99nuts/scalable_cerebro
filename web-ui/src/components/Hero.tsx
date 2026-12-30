@@ -1,252 +1,92 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
-import { motion } from "framer-motion";
-import { Upload, Search, BookOpen, ArrowRight, Brain, Lightbulb, FileText } from "lucide-react";
+import { useState, useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Upload, Search, BookOpen, ArrowRight, Brain, Lightbulb, FileText, Sparkles, Layers, CircleCheck, MessageSquare, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const TOPIC_SUGGESTIONS = [
-  {
-    icon: <Brain className="w-5 h-5 text-indigo-600" />,
-    title: "Assess My Knowledge",
-    description: "Take a diagnostic quiz to find gaps",
-    action: "diagnostic quiz",
-  },
-  {
-    icon: <Lightbulb className="w-5 h-5 text-emerald-600" />,
-    title: "Explain a Concept",
-    description: "e.g., Newton's Third Law, Photosynthesis",
-    action: "explain",
-  },
-  {
-    icon: <FileText className="w-5 h-5 text-violet-600" />,
-    title: "Review Flashcards",
-    description: "Practice your due flashcards today",
-    action: "flashcard",
-  },
-  {
-    icon: <BookOpen className="w-5 h-5 text-amber-600" />,
-    title: "Continue My Roadmap",
-    description: "Resume your personalized learning path",
-    action: "learning",
-  },
+const actions = [
+  { icon: Brain, title: "Check your knowledge", description: "Find gaps with a diagnostic quiz", prompt: "diagnostic quiz", tint: "text-chat-info" },
+  { icon: Lightbulb, title: "Understand a concept", description: "Get a step-by-step explanation", prompt: "Help me understand a concept. Ask me what I am learning.", tint: "text-chat-warning" },
+  { icon: BookOpen, title: "Review flashcards", description: "Practice your recall", prompt: "flashcard", tint: "text-chat-link" },
+  { icon: Layers, title: "Build a learning path", description: "Plan your next learning steps", prompt: "learning roadmap", tint: "text-chat-link" },
 ];
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } },
-};
-
-export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, isDemo, onDemoLockTrigger }: { onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void, isDemo?: boolean, onDemoLockTrigger?: () => void }) {
+export default function Hero({ onSelectPrompt, onFileUpload, onExploreSubject, isDemo, onDemoLockTrigger, learnerName }: {
+  onSelectPrompt: (prompt: string) => void; onFileUpload?: (files: FileList) => void; onExploreSubject?: (subject: string) => void;
+  isDemo?: boolean; onDemoLockTrigger?: () => void; learnerName?: string;
+}) {
   const [subjectInput, setSubjectInput] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleSubjectSubmit = () => {
-    if (isDemo && onDemoLockTrigger) {
-      onDemoLockTrigger();
-      return;
-    }
-    if (subjectInput.trim()) {
-      if (onExploreSubject) {
-        onExploreSubject(subjectInput.trim());
-      } else {
-        onSelectPrompt(`I want to study ${subjectInput.trim()}. Give me an overview and help me build a learning roadmap.`);
-      }
-      setSubjectInput("");
-    }
+  const reduceMotion = useReducedMotion();
+  const handleSubjectSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!subjectInput.trim()) return;
+    if (isDemo) { onDemoLockTrigger?.(); return; }
+    if (onExploreSubject) onExploreSubject(subjectInput.trim());
+    else onSelectPrompt(`Help me study ${subjectInput.trim()}.`);
+    setSubjectInput("");
   };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") handleSubjectSubmit();
-  };
-
-  const handleFiles = useCallback((files: FileList | null) => {
-    if (isDemo && onDemoLockTrigger) {
-      onDemoLockTrigger();
-      return;
-    }
-    if (!files || files.length === 0) return;
-    if (onFileUpload) {
-      onFileUpload(files);
-    } else {
-      const formData = new FormData();
-      for (let i = 0; i < files.length; i++) {
-        formData.append("files", files[i]);
-      }
-      fetch("/api/upload", { method: "POST", body: formData })
-        .then((res) => {
-          if (res.ok) {
-            const names = Array.from(files).map((f) => f.name).join(", ");
-            alert(`Successfully uploaded: ${names}`);
-          } else {
-            alert("Upload failed.");
-          }
-        })
-        .catch(() => alert("Upload failed — is the backend running?"));
-    }
-  }, [onFileUpload, isDemo, onDemoLockTrigger]);
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    handleFiles(e.dataTransfer.files);
+  const handleFiles = (files: FileList | null) => {
+    if (!files?.length) return;
+    if (isDemo) { onDemoLockTrigger?.(); return; }
+    onFileUpload?.(files);
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 w-full max-w-4xl mx-auto">
-      {/* Hero Title */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="text-center mb-10"
-      >
-        <h1 className="font-[family-name:var(--font-heading)] text-4xl md:text-5xl lg:text-6xl font-bold mb-4 tracking-tight text-foreground">
-          What would you like to{" "}
-          <span className="text-primary">study</span>
-          <span className="text-primary">?</span>
-        </h1>
-        <p className="text-study-400 text-lg md:text-xl max-w-2xl mx-auto">
-          Upload your study material or pick a subject to create a personalized learning roadmap.
-        </p>
-      </motion.div>
-
-      {/* Upload + Subject Entry Row */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.15 }}
-        className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mb-10"
-      >
-        {/* PDF Upload Dropzone */}
-        <div
-          onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
-          onDragLeave={() => setIsDragOver(false)}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          className={cn(
-            "relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-300 group min-h-[160px]",
-            isDragOver
-              ? "border-primary bg-primary/10 shadow-lg shadow-primary/20"
-              : "border-border bg-card hover:border-primary/50 hover:bg-primary/5 hover:shadow-md hover:shadow-primary/5"
-          )}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            className="hidden"
-            accept=".pdf,.txt,.md,.csv,.json,.docx"
-            multiple
-            onChange={(e) => handleFiles(e.target.files)}
-          />
-          <div className={cn(
-            "p-3 rounded-xl mb-3 transition-colors",
-            isDragOver ? "bg-primary/20" : "bg-study-800 group-hover:bg-primary/10"
-          )}>
-            <Upload className={cn("w-7 h-7 transition-colors", isDragOver ? "text-primary" : "text-study-400 group-hover:text-primary")} />
-          </div>
-          <p className="text-sm font-medium text-study-200 mb-1">Upload Study Material</p>
-          <p className="text-xs text-study-500">PDF, TXT, DOCX, MD — drag & drop or click</p>
+    <motion.div initial={reduceMotion ? false : {opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.25}}
+      className="workspace-home flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-7 lg:px-9 py-6 sm:py-8 flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold tracking-[.16em] uppercase text-muted-foreground">Your learning workspace</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 bg-secondary border border-border text-[11px] font-semibold text-chat-link"><Sparkles size={13}/> Personal study assistant</span>
+      </div>
+      <section className="hero-olive relative isolate overflow-hidden rounded-[28px] p-6 sm:p-8 lg:p-10 grid gap-7 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="relative z-10 flex flex-col justify-center">
+          <p className="text-[11px] font-semibold uppercase tracking-[.2em] mb-4 hero-kicker">Learn with clarity</p>
+          <h2 className="font-heading text-[clamp(2rem,4.3vw,3.6rem)] leading-[1.12] font-bold tracking-[-.055em]">
+            {learnerName ? `Hi, ${learnerName}.` : "Make learning"}<br/><span className="hero-accent">{learnerName ? "Ready to learn?" : "feel natural."}</span>
+          </h2>
+          <p className="mt-4 hero-subtext text-sm leading-relaxed max-w-md">Bring your questions, notes and curiosity. CereBro helps you understand the material, practice and track your next steps.</p>
+          <form onSubmit={handleSubjectSubmit} className="mt-6 flex items-center max-w-lg rounded-xl bg-card text-card-foreground gap-2 border border-border p-1.5 shadow-lg">
+            <Search size={19} className="ml-2 text-chat-link shrink-0"/>
+            <input aria-label="Enter a subject" value={subjectInput} onChange={e=>setSubjectInput(e.target.value)} placeholder="Explore a subject…" className="flex-1 min-w-0 bg-transparent px-1 py-2.5 text-sm placeholder:text-muted-foreground placeholder:opacity-100 outline-none"/>
+            <button type="submit" disabled={!subjectInput.trim()} aria-label="Explore subject" className="rounded-lg bg-primary text-primary-foreground p-2.5 shrink-0 disabled:opacity-50 hover:opacity-90"><ArrowRight size={19}/></button>
+          </form>
         </div>
-
-        {/* Subject Input */}
-        <div className="flex flex-col items-center justify-center p-8 rounded-2xl border border-border bg-card min-h-[160px]">
-          <div className="p-3 rounded-xl bg-study-800 mb-3">
-            <Search className="w-7 h-7 text-study-400" />
-          </div>
-          <p className="text-sm font-medium text-study-200 mb-3">Or enter a subject</p>
-          <div className="flex w-full gap-2">
-            <input
-              type="text"
-              value={subjectInput}
-              onChange={(e) => setSubjectInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="e.g., Quantum Physics, Organic Chemistry..."
-              className="flex-1 bg-background border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-study-500 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all"
-            />
-            <button
-              onClick={handleSubjectSubmit}
-              disabled={!subjectInput.trim()}
-              className={cn(
-                "p-2.5 rounded-xl transition-all duration-300",
-                subjectInput.trim()
-                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary/90 hover:scale-105"
-                  : "bg-study-800 text-study-500 cursor-not-allowed"
-              )}
-            >
-              <ArrowRight size={20} strokeWidth={2.5} />
-            </button>
-          </div>
+        <div className="hero-art relative z-10 flex items-center justify-center min-h-[185px]" aria-hidden="true">
+          <div className="study-orbit orbit-one"/><div className="study-orbit orbit-two"/>
+          <span className="orbit-star orbit-star-a">✦</span><span className="orbit-star orbit-star-b">✦</span>
+          <div className="orbit-book shadow-2xl"><div className="flex items-center gap-2"><BookOpen size={21}/><span className="text-[10px] font-bold tracking-[.12em] uppercase">Study notes</span></div><div className="space-y-2 mt-6"><div className="orbit-line w-4/5"/><div className="orbit-line w-full"/><div className="orbit-line w-3/5"/><div className="orbit-line w-[90%]"/></div><div className="flex items-center gap-2 mt-5 text-[11px] font-semibold"><CircleCheck size={14}/> Ready to learn</div></div>
+          <div className="orbit-chip orbit-chip-a"><Brain size={18}/> Understand</div>
+          <div className="orbit-chip orbit-chip-b"><MessageSquare size={18}/> Ask anything</div>
         </div>
-      </motion.div>
-
-      {/* Demo Section */}
-      {isDemo && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full mb-10 p-6 rounded-2xl bg-primary/5 border border-primary/20 text-center"
-        >
-          <h2 className="text-xl font-[family-name:var(--font-heading)] font-bold text-foreground mb-2">Welcome to the Demo!</h2>
-          <p className="text-study-400 mb-4 max-w-xl mx-auto">
-            Try a pre-configured sample session to see CereBro in action without uploading any documents.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <button
-              onClick={() => onSelectPrompt("I want to study Physics 101 with a focus on 'Newton's Laws'. Give me a comprehensive introduction and guide me through the key concepts step by step.")}
-              className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-medium transition-colors shadow-sm"
-            >
-              🚀 Start Sample Physics 101 Session
+      </section>
+      {isDemo && <section className="flex flex-col sm:flex-row items-start sm:items-center gap-3 rounded-2xl bg-secondary border border-border p-4 sm:p-5">
+        <span className="rounded-xl bg-card p-3 text-chat-link"><Sparkles size={21}/></span>
+        <div className="flex-1 min-w-0"><h3 className="text-sm font-semibold">Explore the demo</h3><p className="text-xs mt-1 text-muted-foreground">Try sample quizzes or flashcards. Create an account to study your own documents.</p></div>
+        <button onClick={()=>onSelectPrompt("quiz")} className="bg-primary text-primary-foreground rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2 shrink-0 hover:opacity-90">Try sample quiz <ArrowRight size={15}/></button>
+      </section>}
+      <section>
+        <div className="flex justify-between items-end gap-2 mb-3">
+          <div><p className="text-[11px] uppercase tracking-[.16em] font-bold text-chat-warning">Your next step</p><h3 className="font-heading text-xl font-semibold tracking-tight mt-1">Start a study activity</h3></div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
+          {actions.map(({icon:Icon,title,description,prompt,tint}) => (
+            <button key={title} onClick={()=>onSelectPrompt(prompt)} className="workspace-tile flex flex-col text-left p-4 sm:p-5 bg-card text-card-foreground rounded-2xl border border-border hover:border-primary transition-colors hover:shadow-sm min-h-[144px]">
+              <div className="flex items-center justify-between gap-2 mb-4"><span className={cn("rounded-xl bg-secondary p-2.5",tint)}><Icon size={21}/></span><ArrowRight size={18} className="text-chat-link"/></div>
+              <h4 className="text-sm font-semibold leading-snug">{title}</h4><p className="text-xs mt-1.5 leading-relaxed text-muted-foreground">{description}</p>
             </button>
-            <button
-              onClick={() => onSelectPrompt("quiz")}
-              className="px-5 py-2.5 rounded-xl bg-card text-card-foreground hover:bg-study-800 font-medium transition-colors border border-border"
-            >
-              🎯 Try an Example Quiz
-            </button>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Quick Start Suggestions */}
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full"
-      >
-        {TOPIC_SUGGESTIONS.map((item, i) => (
-          <motion.button
-            key={i}
-            variants={itemVariants}
-            onClick={() => onSelectPrompt(item.title + " " + item.description.toLowerCase())}
-            whileHover={{ y: -3, scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
-            className="group relative flex items-center gap-4 p-4 text-left rounded-xl bg-card hover:bg-study-800 transition-all border border-border hover:border-study-600 hover:shadow-md hover:shadow-primary/5"
-          >
-            <div className="p-2.5 rounded-xl bg-background border border-border group-hover:border-study-600 transition-colors flex-shrink-0">
-              {item.icon}
-            </div>
-            <div>
-              <h3 className="text-study-200 font-medium text-sm mb-0.5 group-hover:text-primary transition-colors">
-                {item.title}
-              </h3>
-              <p className="text-xs text-study-500 line-clamp-1">
-                {item.description}
-              </p>
-            </div>
-          </motion.button>
-        ))}
-      </motion.div>
-    </div>
+          ))}
+        </div>
+      </section>
+      <section onDragOver={e=>{e.preventDefault();setIsDragOver(true)}} onDragLeave={()=>setIsDragOver(false)} onDrop={e=>{e.preventDefault();setIsDragOver(false);handleFiles(e.dataTransfer.files)}}
+        className={cn("flex gap-4 flex-wrap sm:flex-nowrap sm:items-center p-4 sm:p-5 rounded-2xl border border-dashed bg-card text-card-foreground",isDragOver ? "border-primary bg-secondary":"border-border")}>
+        <span className="bg-secondary rounded-xl p-3 text-chat-link shrink-0"><Upload size={21}/></span>
+        <div className="min-w-0 flex-1"><h3 className="text-sm font-semibold">Bring your study material</h3><p className="text-xs mt-1 text-muted-foreground leading-relaxed">PDF, TXT, DOCX, MD or CSV · Up to 5 MiB per file</p></div>
+        <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.txt,.md,.csv,.docx" multiple onChange={e=>{handleFiles(e.target.files);e.target.value=""}}/>
+        <button onClick={()=>isDemo ? onDemoLockTrigger?.():fileInputRef.current?.click()} className="rounded-xl px-4 py-2.5 text-xs font-semibold border border-border hover:bg-muted flex gap-2 items-center shrink-0">Upload notes <ChevronRight size={16}/></button>
+      </section>
+    </motion.div>
   );
 }

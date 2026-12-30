@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { User, Copy, Check } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
@@ -22,9 +22,30 @@ interface ChatAreaProps {
 }
 
 export default function ChatArea({ messages, isGenerating }: ChatAreaProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const followTail = useRef(true);
+  const previousLength = useRef(0);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    // New messages should be visible; do not interrupt someone reviewing older text.
+    if (messages.length !== previousLength.current) {
+      previousLength.current = messages.length;
+      if (messages.at(-1)?.role === "user") followTail.current = true;
+    }
+    if (followTail.current) node.scrollTop = node.scrollHeight;
+  }, [messages, isGenerating]);
+
   return (
-    <div className="flex-1 w-full max-w-4xl mx-auto overflow-y-auto px-4 pt-8 pb-4 scrollbar-hide">
-      <div className="space-y-6 flex flex-col justify-end">
+    <div ref={scrollRef}
+      onScroll={e => {
+        const node = e.currentTarget;
+        followTail.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100;
+      }}
+      role="log" aria-label="Study conversation" aria-live="polite"
+      className="flex-1 min-h-0 w-full max-w-[1040px] mx-auto overflow-y-auto px-4 sm:px-7 pt-6 pb-8 scrollbar-hide">
+      <div className="space-y-6 flex flex-col">
         {messages.map((msg) => (
           <MessageBubble key={msg.id} message={msg} />
         ))}
@@ -103,7 +124,7 @@ function MessageBubble({ message }: { message: Message }) {
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 260, damping: 20 }}
       className={cn(
-        "flex items-start gap-4 w-full",
+        "flex items-start gap-2.5 sm:gap-4 w-full",
         isUser ? "justify-end" : "justify-start"
       )}
     >
@@ -113,10 +134,10 @@ function MessageBubble({ message }: { message: Message }) {
         </div>
       )}
 
-      <div className="group relative min-w-0 max-w-[85%] md:max-w-[75%]">
+      <div className="group relative min-w-0 max-w-[calc(100%-3rem)] md:max-w-[80%]">
         <div
           className={cn(
-            "px-5 py-3.5 text-[15px] leading-relaxed",
+            "px-4 sm:px-5 py-3.5 text-[15px] leading-relaxed",
             isUser
               ? "rounded-2xl rounded-tr-sm bg-chat-user text-chat-user-foreground border border-chat-user-border whitespace-pre-wrap break-words"
               : "rounded-2xl rounded-tl-sm bg-card text-card-foreground border border-border shadow-sm"
@@ -137,7 +158,7 @@ function MessageBubble({ message }: { message: Message }) {
         <div
           className={cn(
             "absolute top-2 transition-opacity duration-200 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
-            isUser ? "-left-10" : "-right-10"
+            isUser ? "-left-8 sm:-left-10" : "-right-8 sm:-right-10"
           )}
         >
           <button

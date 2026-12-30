@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Sidebar from "@/components/Sidebar";
+import WorkspaceContext from "@/components/WorkspaceContext";
+import DocumentModal from "@/components/DocumentModal";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Menu, FileText, Download, Clock3, ChevronRight, GraduationCap, Sparkles } from "lucide-react";
 import Hero from "@/components/Hero";
 import ChatArea from "@/components/ChatArea";
 import InputBar from "@/components/InputBar";
@@ -33,10 +37,12 @@ function HomeContent() {
   const searchParams = useSearchParams();
   const isDemo = searchParams.get("demo") === "true";
   const { user } = useUser();
-  
+
   const { messages, isGenerating, sendMessage, stopGeneration, clearChat, loadSession, attachedDocuments, toggleDocument, isSpeaking, stopSpeaking, sessionId, studyGroupMode, toggleStudyGroupMode } = useChatWebSocket();
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [currentView, setCurrentView] = useState("chat");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [exploringSubject, setExploringSubject] = useState("");
   const [whiteboardOpen, setWhiteboardOpen] = useState(false);
@@ -61,11 +67,11 @@ function HomeContent() {
 
     const actions: DrawAction[] = [];
     const sections = lastAssistantMsg.content.split("---");
-    
+
     sections.forEach((section, i) => {
       const isProfessor = section.includes("Professor");
       const agent: "Professor" | "Peer" = isProfessor ? "Professor" : "Peer";
-      
+
       // Extract meaningful text (strip markdown)
       const cleanText = section.replace(/[#*🎓🙋]/g, "").trim();
       const lines = cleanText.split("\n").filter(l => l.trim().length > 5).slice(0, 3);
@@ -212,20 +218,20 @@ function HomeContent() {
       case "learning-path":
         return (
           <motion.div key="learning-path" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <LearningPath 
+            <LearningPath
               isDemo={isDemo}
               onTopicSelect={(topic, documentName) => {
                 setCurrentView("chat");
                 if (documentName && !attachedDocuments.includes(documentName)) {
                   handleDocumentToggle(documentName);
                 }
-                
+
                 // Track backend progress
                 fetch(`${API_BASE}/dashboard/mastery/increment?topic_id=${encodeURIComponent(topic)}`, { method: "POST" })
                   .catch(e => console.error("Failed to increment mastery", e));
-                  
+
                 setTimeout(() => handleSendMessage(`Teach me about: ${topic}.`), 100);
-              }} 
+              }}
             />
           </motion.div>
         );
@@ -243,11 +249,11 @@ function HomeContent() {
         );
       case "subject-explore":
         return (
-          <motion.div 
-            key="subject-explore" 
-            initial={{ opacity: 0, scale: 0.98 }} 
-            animate={{ opacity: 1, scale: 1 }} 
-            exit={{ opacity: 0, scale: 0.95 }} 
+          <motion.div
+            key="subject-explore"
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.4 }}
             className="flex-1 w-full h-full"
           >
@@ -268,24 +274,25 @@ function HomeContent() {
       default:
         if (messages.length === 0) {
           return (
-            <motion.div 
+            <motion.div
               key="hero"
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95, filter: "blur(10px)" }}
               transition={{ duration: 0.4 }}
-              className="flex-1 flex flex-col w-full h-full overflow-y-auto"
+              className="flex-1 min-h-0 flex flex-col w-full overflow-y-auto"
             >
-              <Hero 
+              <Hero
+                learnerName={isDemo ? undefined : user?.firstName || undefined}
                 isDemo={isDemo}
                 onDemoLockTrigger={() => setShowDemoLock(true)}
                 onSelectPrompt={(prompt) => {
                   const p = prompt.toLowerCase();
-                  if (p.includes("quiz")) setCurrentView("quiz");
-                  else if (p.includes("flashcard")) setCurrentView("flashcards");
-                  else if (p.includes("learning") || p.includes("roadmap")) setCurrentView("learning-path");
+                  if (p === "diagnostic quiz" || p === "quiz") setCurrentView("quiz");
+                  else if (p === "flashcard") setCurrentView("flashcards");
+                  else if (p === "learning roadmap") setCurrentView("learning-path");
                   else handleSendMessage(prompt);
-                }} 
+                }}
                 onFileUpload={handleFileUpload}
                 onExploreSubject={handleExploreSubject}
               />
@@ -293,11 +300,11 @@ function HomeContent() {
           );
         }
         return (
-          <motion.div 
+          <motion.div
             key="chat"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex-1 flex flex-col w-full h-full overflow-hidden"
+            className="flex-1 min-h-0 flex flex-col w-full overflow-hidden"
           >
             <ChatArea messages={messages} isGenerating={isGenerating} />
           </motion.div>
@@ -305,50 +312,62 @@ function HomeContent() {
     }
   };
 
+  const openSources = () => {
+    if (isDemo) setShowDemoLock(true);
+    else setSourcesOpen(true);
+  };
+  const viewTitle: Record<string, string> = {
+    chat: "AI tutor", dashboard: "Progress dashboard", flashcards: "Flashcards",
+    "learning-path": "Learning path", quiz: "Diagnostic quiz", parent: "Parent / teacher",
+    "subject-explore": "Subject explorer",
+  };
+
   return (
-    <div className="chat-workspace flex h-screen w-full overflow-hidden bg-background text-foreground relative font-[family-name:var(--font-body)]">
-      {/* Subtle background gradient */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80vw] h-[40vh] bg-primary/5 blur-[100px] rounded-full pointer-events-none" />
-      
-      <Sidebar 
+    <div className="chat-workspace workspace-shell h-dvh w-full overflow-hidden bg-background text-foreground relative flex font-[family-name:var(--font-body)]">
+      <Sidebar
         isDemo={isDemo}
-        onNewChat={() => { 
-          if (isDemo) {
-            setShowDemoLock(true);
-            return;
-          }
-          clearChat(); 
-          setCurrentView("chat"); 
-        }} 
-        onOpenHistory={() => setIsHistoryModalOpen(true)} 
-        onExportChat={handleExportChat} 
-        onSelectDocument={handleDocumentToggle} 
+        mobileOpen={mobileNavOpen}
+        onMobileClose={() => setMobileNavOpen(false)}
+        onNewChat={() => {
+          if (isDemo) { setShowDemoLock(true); return; }
+          clearChat();
+          setCurrentView("chat");
+        }}
+        onOpenHistory={() => isDemo ? setShowDemoLock(true) : setIsHistoryModalOpen(true)}
+        onExportChat={handleExportChat}
+        onOpenSources={openSources}
         onSelectSession={(id) => { loadSession(id); setCurrentView("chat"); }}
         currentView={currentView}
-        onSelectView={(view) => {
-          if (view === "subject-explore" && !exploringSubject) {
-            // If no subject set yet, go back to chat/hero for them to enter one
-            setCurrentView("chat");
-            clearChat();
-          } else {
-            setCurrentView(view);
-          }
-        }}
+        onSelectView={setCurrentView}
         refreshTrigger={refreshTrigger}
         studyGroupMode={studyGroupMode}
-        onToggleStudyGroup={toggleStudyGroupMode}
+        onToggleStudyGroup={() => isDemo ? setShowDemoLock(true) : toggleStudyGroupMode()}
       />
-      
-      <main className="flex-1 flex flex-col relative z-10 w-full md:w-auto h-full overflow-hidden">
-        {/* Top subtle border */}
-        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-primary/20 to-transparent z-20" />
-
+      <div className="min-w-0 flex flex-col flex-1 h-full">
+        <header className="workspace-topbar flex items-center justify-between gap-3 shrink-0 min-h-[72px] border-b border-border bg-card px-4 sm:px-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <button aria-label="Open navigation" aria-expanded={mobileNavOpen} aria-controls="workspace-navigation"
+              onClick={() => setMobileNavOpen(true)} className="lg:hidden p-2 rounded-xl border border-border hover:bg-muted"><Menu size={21}/></button>
+            <div className="min-w-0">
+              <p className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">Workspace <ChevronRight size={12}/> Learn</p>
+              <h1 className="font-heading text-base sm:text-lg font-semibold tracking-tight truncate">{viewTitle[currentView] || "AI tutor"}</h1>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden md:flex items-center gap-1.5 rounded-full bg-secondary border border-border px-3 py-1.5 text-[11px] font-semibold text-chat-link"><span className="size-1.5 rounded-full bg-primary"/>{isDemo ? "Demo" : "Study session"}</span>
+            {messages.length > 0 && <button onClick={handleExportChat} aria-label="Export chat" title="Export chat" className="flex p-2 rounded-xl border border-border hover:bg-muted"><Download size={18}/></button>}
+            <button onClick={openSources} aria-label="Study sources" className="flex items-center gap-2 border rounded-xl border-border px-3 py-2 hover:bg-muted text-xs font-medium"><FileText size={18}/><span className="hidden sm:inline">Sources</span></button>
+            <span className="lg:hidden"><ThemeToggle/></span>
+          </div>
+        </header>
+        <div className="min-h-0 flex flex-1">
+          <main className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden" aria-label={viewTitle[currentView] || "AI tutor"}>
         <AnimatePresence mode="wait">
           {renderView()}
         </AnimatePresence>
 
         {currentView === "chat" && (
-          <div className="w-full relative z-30 bg-gradient-to-t from-background via-background/95 to-transparent pt-10">
+          <div className="w-full shrink-0 relative z-10 border-t border-border bg-card pt-2">
             {studyGroupMode && (
               <div className="max-w-3xl mx-auto px-4 mb-2">
                 <div className="flex items-center justify-between px-4 py-2 rounded-xl bg-secondary border border-border text-sm">
@@ -380,12 +399,21 @@ function HomeContent() {
             />
           </div>
         )}
-      </main>
+          </main>
+          {currentView === "chat" && <WorkspaceContext
+            sources={attachedDocuments} messageCount={messages.length} isDemo={isDemo}
+            groupMode={studyGroupMode} onManage={openSources} onRemove={handleDocumentToggle}
+            onNavigate={setCurrentView} onGroup={() => isDemo ? setShowDemoLock(true) : toggleStudyGroupMode()}
+          />}
+        </div>
+      </div>
+      <DocumentModal isOpen={sourcesOpen} onClose={() => setSourcesOpen(false)} onSelectDocument={handleDocumentToggle} />
+      <DemoLockModal isOpen={showDemoLock} onClose={() => setShowDemoLock(false)} />
 
-      <HistoryModal 
-        isOpen={isHistoryModalOpen} 
-        onClose={() => setIsHistoryModalOpen(false)} 
-        onSelectSession={loadSession} 
+      <HistoryModal
+        isOpen={isHistoryModalOpen}
+        onClose={() => setIsHistoryModalOpen(false)}
+        onSelectSession={(id) => { loadSession(id); setCurrentView("chat"); }}
       />
 
       <InteractiveWhiteboard
