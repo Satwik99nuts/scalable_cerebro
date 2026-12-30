@@ -1,9 +1,11 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Message } from "@/components/ChatArea";
 import type { RagDebug, Citation } from "@/components/RagDebugPanel";
+import { useAuth } from "@clerk/nextjs";
 import { API_BASE, WS_BASE } from "@/lib/api";
 
 export function useChatWebSocket() {
+  const { getToken } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -79,9 +81,11 @@ export function useChatWebSocket() {
     setStudyGroupMode((prev) => !prev);
   }, []);
 
-  const sendMessage = useCallback((text: string, userId?: string) => {
+  const sendMessage = useCallback(async (text: string) => {
     if (!text.trim() || isGenerating) return;
 
+    const token = await getToken();
+    if (!token) return;
     const newUserMsg: Message = { id: Date.now().toString(), role: "user", content: text };
     const assistantId = "ai-" + Date.now().toString();
     const newAssistantMsg: Message = { id: assistantId, role: "assistant", content: "" };
@@ -111,7 +115,7 @@ export function useChatWebSocket() {
               history: history,
               session_id: sessionId,
               attached_documents: attachedDocuments,
-              user_id: userId || null,
+              token: token,
             })
           );
           return currentMessages;
@@ -220,7 +224,7 @@ export function useChatWebSocket() {
         )
       );
     }
-  }, [isGenerating, sessionId, attachedDocuments, studyGroupMode]);
+  }, [isGenerating, sessionId, attachedDocuments, studyGroupMode, getToken]);
 
   return {
     messages,

@@ -158,19 +158,27 @@ class VectorStore:
 
     def bm25_search(self, query: str, top_k: int = 10, where: dict = None) -> list[dict]:
         """Keyword search using BM25 (Okapi). Returns top_k matches with scores."""
-        # Rebuild if needed
-        if self._bm25 is None:
-            self._build_bm25_index(where)
-
-        if self._bm25 is None or not self._bm25_docs:
-            return []
-
-        tokens = _tokenize(query)
-        scores = self._bm25.get_scores(tokens)
+        if where:
+            try:
+                from rank_bm25 import BM25Okapi
+            except ImportError:
+                return []
+            data = self._col.get(where=where, include=["documents", "metadatas"])
+            docs = [{"text": text, **meta} for text, meta in zip(data["documents"], data["metadatas"])]
+            if not docs:
+                return []
+            index = BM25Okapi([_tokenize(doc["text"]) for doc in docs])
+        else:
+            if self._bm25 is None:
+                self._build_bm25_index()
+            if self._bm25 is None or not self._bm25_docs:
+                return []
+            index, docs = self._bm25, self._bm25_docs
+        scores = index.get_scores(_tokenize(query))
 
         # Pair scores with docs, sort descending
         scored = sorted(
-            zip(scores, self._bm25_docs),
+            zip(scores, docs),
             key=lambda x: x[0],
             reverse=True,
         )

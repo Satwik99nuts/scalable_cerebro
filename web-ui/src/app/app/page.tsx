@@ -136,8 +136,8 @@ function HomeContent() {
       setShowDemoLock(true);
       return;
     }
-    sendMessage(text, user?.id);
-  }, [sendMessage, isDemo, user?.id]);
+    sendMessage(text);
+  }, [sendMessage, isDemo]);
 
   const handleDocumentToggle = useCallback((name: string | null) => {
     if (isDemo) {
@@ -232,7 +232,7 @@ function HomeContent() {
       case "quiz":
         return (
           <motion.div key="quiz" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex-1 w-full h-full">
-            <DiagnosticQuiz onDemoLockTrigger={() => setShowDemoLock(true)} />
+            <DiagnosticQuiz isDemo={isDemo} onDemoLockTrigger={() => setShowDemoLock(true)} />
           </motion.div>
         );
       case "parent":

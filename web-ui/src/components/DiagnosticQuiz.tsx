@@ -22,7 +22,7 @@ interface QuizData {
 
 type QuizPhase = "intro" | "loading" | "quiz" | "review" | "results";
 
-export default function DiagnosticQuiz({ onDemoLockTrigger }: { onDemoLockTrigger?: () => void }) {
+export default function DiagnosticQuiz({ isDemo = false, onDemoLockTrigger }: { isDemo?: boolean; onDemoLockTrigger?: () => void }) {
   const [phase, setPhase] = useState<QuizPhase>("intro");
   const [quiz, setQuiz] = useState<QuizData | null>(null);
   const [currentQ, setCurrentQ] = useState(0);
@@ -40,6 +40,10 @@ export default function DiagnosticQuiz({ onDemoLockTrigger }: { onDemoLockTrigge
   }, []);
 
   const startQuiz = async () => {
+    if (isDemo) {
+      setQuiz({ subject: "Sample Physics", questions: [{ id: "demo", text: "What is the SI unit of force?", options: ["Newton", "Joule", "Watt"], correct_option: "Newton", topic: "Force", bloom_level: 1, explanation: "Force is measured in newtons." }] });
+      setCurrentQ(0); setAnswers([]); setPhase("quiz"); return;
+    }
     setPhase("loading");
     try {
       const url = selectedDoc ? `${API_BASE}/diagnostic/start?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/diagnostic/start`;
@@ -85,6 +89,7 @@ export default function DiagnosticQuiz({ onDemoLockTrigger }: { onDemoLockTrigge
   };
 
   const submitAnswers = async () => {
+    if (isDemo) return;
     setSubmitting(true);
     try {
       const url = selectedDoc ? `${API_BASE}/diagnostic/submit?filename=${encodeURIComponent(selectedDoc)}` : `${API_BASE}/diagnostic/submit`;

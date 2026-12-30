@@ -361,7 +361,7 @@ def ingest(path: str, original_filename: str = None) -> int:
     else:
         registry = _load_registry()
         key = original_filename if original_filename else os.path.basename(path)
-        if key in registry:
+        if key in registry and not key.startswith("verified_"):
             log.info("Already ingested: %s — skipping.", key)
             return 0
 

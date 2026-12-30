@@ -61,13 +61,8 @@ export default function Sidebar({
     const controller = new AbortController();
     const fetchRecent = async () => {
       try {
-        const headers: HeadersInit = {};
-        if (user?.id) {
-          headers["X-User-Id"] = user.id;
-        } else {
-          headers["X-User-Id"] = "guest";
-        }
-        const res = await fetch(`${API_BASE}/sessions`, { signal: controller.signal, headers });
+        if (isDemo || !user?.id) { setRecentChats([]); return; }
+        const res = await fetch(`${API_BASE}/sessions`, { signal: controller.signal });
         const data = await res.json();
         const sessions: RecentChat[] = data.sessions || [];
         setRecentChats(sessions.slice(0, 5));
@@ -78,7 +73,7 @@ export default function Sidebar({
     fetchRecent();
     const interval = setInterval(fetchRecent, 30000);
     return () => { controller.abort(); clearInterval(interval); };
-  }, [refreshTrigger]);
+  }, [refreshTrigger, isDemo, user?.id]);
 
   const handleNameSave = () => {
     const trimmed = userName.trim();

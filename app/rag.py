@@ -95,8 +95,10 @@ def retrieve_context(
     source_filter: optional list of document filenames to scope the search.
     Results are cached for 5 minutes (invalidated when new docs are added).
     """
-    # Check cache first
-    cached = _rag_cache.get(query, source_filter)
+    if source_filter == []:
+        return []
+    # Never cache private document content across mutations.
+    cached = _rag_cache.get(query, source_filter) if source_filter is None else None
     if cached is not None:
         return cached
 
@@ -188,7 +190,8 @@ def retrieve_context(
             }
 
         # Cache the results
-        _rag_cache.put(query, source_filter, final_results)
+        if source_filter is None:
+            _rag_cache.put(query, source_filter, final_results)
 
         return final_results
 

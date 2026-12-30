@@ -301,3 +301,21 @@ Set `NEXT_PUBLIC_BACKEND_URL` in Vercel to point to your Render backend URL.
 ## 📜 License
 
 MIT License — see [LICENSE](LICENSE) for details.
+
+### Authenticated resource ownership (review branch)
+
+Configure the backend with the exact Clerk issuer HTTPS origin, comma-separated
+Clerk allowed browser origins in CLERK_AUTHORIZED_PARTIES, and a newly generated
+stable random CEREBRO_AUTH_NAMESPACE secret (at least 32 characters).
+Do not commit secrets. Configure BACKEND_URL (or NEXT_PUBLIC_BACKEND_URL) on
+Vercel to the backend's public HTTPS address. For direct chat WebSockets
+NEXT_PUBLIC_BACKEND_URL must also be that address.
+
+Existing session files and global vector sources are deliberately not imported:
+previous unauthenticated ownership claims cannot be trusted. Existing data is
+not deleted. Verify legitimate ownership before any migration, and verify the
+Supabase bucket is private with restricted service credentials. New document
+uploads are processed synchronously to avoid an unscoped ingestion worker;
+flashcard tasks are tied to a verified account. Rollout needs the backend,
+frontend and Celery worker updated together. The new student/task ownership
+tables are created by existing startup metadata creation.

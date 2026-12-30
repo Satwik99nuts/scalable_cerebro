@@ -1,0 +1,187 @@
+"""Local regression tests with synthetic JWT keys and in-memory vector/storage doubles."""
+import os
+import sys
+import types
+import time
+import uuid
+from pathlib import Path
+from unittest.mock import Mock
+import pytest
+import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
+
+@pytest.fixture
+def setup(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
+    monkeypatch.setenv("CLERK_ISSUER", "https://clerk.example.test")
+    monkeypatch.setenv("CLERK_AUTHORIZED_PARTIES", "https://app.example.test")
+    monkeypatch.setenv("CEREBRO_AUTH_NAMESPACE", "test-secret-" * 4)
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    from app import config
+    monkeypatch.setattr(config, "SUPABASE_URL", None)
+    # No real AI, cloud or vector service is used; API handlers and JWT
+    # verification remain real. Stub unrelated heavyweight imports.
+    from app.backend import auth
+    from app.memory import storage
+    monkeypatch.setattr(storage, "SESSIONS_DIR", str(tmp_path / "sessions"))
+    private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    wrong = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    signer = Mock()
+    signer.get_signing_key_from_jwt.return_value = types.SimpleNamespace(key=private.public_key())
+    monkeypatch.setattr(auth, "jwks_client", lambda issuer: signer)
+    def token(user="user_A", **changes):
+        now = int(time.time())
+        claims = dict(sub=user, iss="https://clerk.example.test", azp="https://app.example.test",
+                      iat=now, nbf=now-1, exp=now+60)
+        key = changes.pop("key", private)
+        claims.update(changes)
+        return jwt.encode(claims, key, algorithm="RS256", headers={"kid":"synthetic"})
+    class Vector:
+        def __init__(self):
+            self.sources = {"legacy.txt"}
+            self._col = types.SimpleNamespace(delete=self.delete)
+        def list_sources(self): return sorted(self.sources)
+        def delete(self, where): self.sources.remove(where["source"])
+    vector = Vector()
+    fake = types.ModuleType("app.rag")
+    fake.vector_store = vector
+    monkeypatch.setitem(sys.modules, "app.rag", fake)
+    cloud = types.ModuleType("app.backend.storage"); cloud.supabase = None
+    cloud.upload_file_to_cloud = Mock(); cloud.delete_file_from_cloud = Mock()
+    monkeypatch.setitem(sys.modules, "app.backend.storage", cloud)
+    llm = types.ModuleType("app.backend.llm_client")
+    async def process(question, history, send, source_filter=None):
+        assert source_filter is not None
+        return ("synthetic answer", [])
+    llm.process_chat = process
+    monkeypatch.setitem(sys.modules, "app.backend.llm_client", llm)
+    from app.backend import main
+    def fake_ingest(path, original_filename):
+        assert Path(path).is_file()
+        vector.sources.add(original_filename)
+        return 1
+    monkeypatch.setattr(main, "ingest", fake_ingest)
+    def headers(user="user_A", **claims): return {"Authorization": "Bearer " + token(user, **claims)}
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    engine = create_engine(f"sqlite:///{tmp_path / 'isolated.db'}", connect_args={"check_same_thread": False})
+    factory = sessionmaker(bind=engine)
+    monkeypatch.setattr(main, "engine", engine)
+    def database():
+        with factory() as session:
+            yield session
+    main.app.dependency_overrides[main.get_db] = database
+    try:
+        with TestClient(main.app) as client:
+            yield client, headers, token, wrong, vector, auth
+    finally:
+        main.app.dependency_overrides.pop(main.get_db, None)
+        engine.dispose()
+
+def test_auth_rejects_forged_and_expired_tokens(setup):
+    c, h, token, wrong, _, _ = setup
+    for headers in [{}, {"X-User-Id":"user_A"}, h(key=wrong), h(exp=0), h(azp="https://evil.example"), h(iss="https://evil.example")]:
+        assert c.get("/documents", headers=headers).status_code == 401
+        assert c.get("/sessions", headers=headers).status_code == 401
+    assert c.get("/health").status_code == 200
+
+def test_session_crud_and_cross_user_ws(setup):
+    c,h,token,_,_,auth = setup
+    from app.memory.storage import save_session
+    from app.memory.models import Message
+    sid = str(uuid.uuid4())
+    save_session(sid, "private", [Message("user","secret")], user_id=auth.owner_key("user_A"))
+    assert c.get("/sessions", headers=h()).json()["sessions"][0]["id"] == sid
+    attacker = h("user_B") | {"X-User-Id":"user_A"}
+    assert c.get("/sessions",headers=attacker).json()["sessions"] == []
+    assert c.get("/sessions/"+sid,headers=attacker).status_code == 404
+    assert c.put("/sessions/"+sid,headers=attacker,json={"title":"hijack"}).status_code == 404
+    assert c.delete("/sessions/"+sid,headers=attacker).status_code == 404
+    assert c.get("/sessions/"+sid,headers=h()).json()["title"] == "private"
+    from starlette.websockets import WebSocketDisconnect
+    for endpoint in ["/chat/stream","/study-group/stream"]:
+        with c.websocket_connect(endpoint) as ws:
+            ws.send_json({"token":token("user_B"),"user_id":"user_A","session_id":sid,"question":"fake"})
+            with pytest.raises(WebSocketDisconnect) as err: ws.receive_json()
+            assert err.value.code == 1008
+    assert c.put("/sessions/"+sid,headers=h(),json={"title":"renamed"}).status_code == 200
+    assert c.get("/sessions/"+sid,headers=h()).json()["title"] == "renamed"
+    assert c.delete("/sessions/"+sid,headers=h()).status_code == 200
+    assert c.get("/sessions/"+sid,headers=h()).status_code == 404
+
+def test_document_ownership_and_name_validation(setup):
+    c,h,_,_,vector,auth=setup
+    assert c.get("/documents",headers=h()).json() == {"documents":[]}
+    assert c.post("/upload", files={"files":("same.txt",b"A")}).status_code == 401
+    assert c.post("/upload",headers=h(),files={"files":("../evil.txt",b"A")}).status_code == 400
+    assert c.post("/upload",headers=h(),files={"files":("same.txt",b"A")}).status_code == 200
+    assert c.get("/documents",headers=h()).json()["documents"] == ["same.txt"]
+    assert c.get("/documents",headers=h("user_B")).json()["documents"] == []
+    assert c.delete("/documents/same.txt",headers=h("user_B")).status_code == 404
+    assert c.post("/upload",headers=h("user_B"),files={"files":("same.txt",b"B")}).status_code == 200
+    assert auth.scoped_sources("user_A",[]) == [auth.source_key("user_A","same.txt")]
+    assert auth.scoped_sources("user_B",[]) == [auth.source_key("user_B","same.txt")]
+    assert c.delete("/documents/same.txt",headers=h()).status_code == 200
+    assert auth.source_key("user_B","same.txt") in vector.sources
+    assert "legacy.txt" in vector.sources
+
+def test_student_profiles_are_separate(setup):
+    c,h,_,_,_,_=setup
+    assert c.post("/student/profile",headers=h(),json={"name":"A"}).status_code == 200
+    assert c.get("/student/profile",headers=h("user_B")).json()["name"] == "Student"
+    assert c.post("/student/profile",headers=h("user_B"),json={"name":"B"}).status_code == 200
+    assert c.get("/student/profile",headers=h()).json()["name"] == "A"
+
+def test_rag_empty_scope_and_no_cross_user_cache(monkeypatch, tmp_path):
+    import importlib.util
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    from pathlib import Path
+    flashrank = types.ModuleType("flashrank")
+    flashrank.RerankRequest = lambda **kwargs: kwargs
+    monkeypatch.setitem(sys.modules, "flashrank", flashrank)
+    src = Path(__file__).resolve().parents[1] / "app/rag.py"
+    spec = importlib.util.spec_from_file_location("test_actual_rag_module", src)
+    rag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rag)
+    store = Mock()
+    store.count.return_value = 2
+    store.hybrid_search.side_effect = lambda query, top_k, where: [{"text":where["source"], "source":where["source"], "page":1}]
+    store.search.side_effect = AssertionError("Unexpected fallback")
+    monkeypatch.setattr(rag, "_get_vector_store", lambda: store)
+    ranker = Mock()
+    ranker.rerank.side_effect = lambda request: request["passages"]
+    monkeypatch.setattr(rag, "_get_ranker", lambda: ranker)
+    assert rag.retrieve_context("same question", source_filter=[]) == []
+    store.hybrid_search.assert_not_called()
+    assert rag.retrieve_context("same question", source_filter=["alice"]) [0]["source"] == "alice"
+    assert rag.retrieve_context("same question", source_filter=["bob"]) [0]["source"] == "bob"
+    assert store.hybrid_search.call_count == 2
+
+def test_scoped_bm25_does_not_reuse_global_index(monkeypatch):
+    import importlib.util
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    chromadb = types.ModuleType("chromadb"); cfg = types.ModuleType("chromadb.config")
+    cfg.Settings = object
+    monkeypatch.setitem(sys.modules, "chromadb", chromadb)
+    monkeypatch.setitem(sys.modules, "chromadb.config", cfg)
+    src = Path(__file__).resolve().parents[1] / "app/vectorstore/store.py"
+    spec = importlib.util.spec_from_file_location("test_actual_vector_store", src)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    store = module.VectorStore.__new__(module.VectorStore)
+    store._bm25 = Mock()
+    store._bm25_docs = [{"text":"shared private data","source":"alice"}]
+    def get(**kwargs):
+        assert kwargs["where"] == {"source":"bob"}
+        return {"documents":["public test phrase repeated phrase", "unrelated example content", "alternative example content"],
+                "metadatas":[{"source":"bob"}]*3}
+    store._col = types.SimpleNamespace(get=get)
+    results = store.bm25_search("repeated", where={"source":"bob"})
+    assert results and all(item["source"] == "bob" for item in results)
+    store._bm25.get_scores.assert_not_called()

@@ -96,7 +96,7 @@ async def process_chat(
     # ── RAG retrieval ─────────────────────────────────────────────────────────
     try:
         from app.rag import vector_store
-        if vector_store.count() > 0:
+        if source_filter != [] and vector_store.count() > 0:
             search_query = await rewrite_query(question, history)
             results = retrieve_context(search_query, source_filter=source_filter)
             if results:
@@ -110,7 +110,7 @@ async def process_chat(
                 user_content = _qa_prompt.format(context=context, question=question)
 
                 for r in results:
-                    citations.append({"source": r.get("source", "Unknown"), "page": r.get("page", 0)})
+                    citations.append({"source": r.get("source", "Unknown").split("|", 1)[-1], "page": r.get("page", 0)})
     except Exception as e:
         log.warning("RAG retrieval failed: %s", e)
 

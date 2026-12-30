@@ -94,19 +94,21 @@ async def generate_curriculum(subject: str) -> Dict[str, Any]:
 async def generate_curriculum_from_document(filename: str) -> Dict[str, Any]:
     """Generate a curriculum solely based on an uploaded document."""
     # Clean string to create a safe filename
-    filename_safe = "".join([c if c.isalnum() else "_" for c in filename.lower()])
+    import hashlib
+    filename_safe = hashlib.sha256(filename.encode()).hexdigest()
     filepath = TOPIC_DATA_DIR / f"file_{filename_safe}.json"
     
     TOPIC_DATA_DIR.mkdir(parents=True, exist_ok=True)
     
-    if filepath.exists():
+    if filepath.exists() and not filename.startswith("verified_"):
         try:
             with open(filepath, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
             log.warning("Failed to load existing syllabus for file %s: %s", filename, e)
 
-    log.info("Generating dynamic curriculum for file: %s", filename)
+    display_filename = filename.split("|", 1)[-1]
+    log.info("Generating dynamic curriculum for file: %s", display_filename)
 
 
     try:
@@ -134,7 +136,7 @@ async def generate_curriculum_from_document(filename: str) -> Dict[str, Any]:
         You MUST return ONLY a valid JSON object matching the exact structure below. No markdown formatting, no explanations.
         
         {{
-          "subject": "{filename}",
+          "subject": "{display_filename}",
           "topics": [
             {{
                "name": "Topic Name",

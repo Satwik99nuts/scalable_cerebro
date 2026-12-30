@@ -13,6 +13,8 @@ import app.models.student
 import app.models.topic
 import app.models.flashcard
 
+from app.backend.auth import principal, verify_token, owner_key, checked_session_id, checked_filename, source_key, owned_sources, allowed_source, scoped_sources
+from app.models.ownership import owned_student, TaskOwner
 from app.logger import get_logger
 from app.backend.llm_client import process_chat
 from app.ingestion.chunker import ingest
@@ -22,11 +24,6 @@ log = get_logger("backend.main")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    with SessionLocal() as db:
-        from app.models.student import Student
-        if not db.query(Student).first():
-            db.add(Student(name="Satwik", interests=["Technology"], current_subject="AI Learning"))
-            db.commit()
     yield
 
 app = FastAPI(title="CereBro Learning API", lifespan=lifespan)
@@ -59,78 +56,49 @@ async def health_check():
     return {"status": "ok"}
 
 @app.post("/upload")
-async def upload_documents(files: List[UploadFile] = File(...)):
-    """Accepts documents, saves them to Cloud Storage, and queues background ingestion (with local fallback)."""
-    task_ids = []
-    try:
-        from app.backend.storage import supabase, upload_file_to_cloud
-        use_cloud = bool(supabase)
-        
-        for file in files:
-            original_name = file.filename
-            file_bytes = await file.read()
-            
-            if use_cloud:
-                try:
-                    from app.backend.tasks.ingest_tasks import ingest_document_task
-                    upload_file_to_cloud(file_bytes, original_name)
-                    task = ingest_document_task.delay(original_name, original_name)
-                    task_ids.append({"filename": original_name, "task_id": task.id})
-                    continue
-                except Exception as cloud_err:
-                    log.warning(f"Cloud ingestion unavailable ({cloud_err}), falling back to direct ingestion.")
-
-            # Local fallback: save temp file and ingest directly
-            from pathlib import Path
-            temp_dir = Path("temp_uploads")
-            temp_dir.mkdir(parents=True, exist_ok=True)
-            temp_file = temp_dir / original_name
-            with open(temp_file, "wb") as f:
-                f.write(file_bytes)
-
-            try:
-                chunks = await asyncio.to_thread(ingest, str(temp_file), original_filename=original_name)
-                task_ids.append({"filename": original_name, "status": "completed", "chunks": chunks})
-            finally:
-                if temp_file.exists():
-                    try:
-                        temp_file.unlink(missing_ok=True)
-                    except Exception:
-                        pass
-
-        return {"status": "success" if not use_cloud else "processing", "tasks": task_ids}
-    except Exception as e:
-        log.error("Upload dispatcher failed: %s", e)
-        raise HTTPException(status_code=500, detail=str(e))
+async def upload_documents(files: List[UploadFile] = File(...), user_id: str = Depends(principal)):
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    from app.ingestion.chunker import SUPPORTED_EXTENSIONS
+    from app.backend.storage import supabase, upload_file_to_cloud
+    tasks = []
+    for file in files:
+        name = checked_filename(file.filename)
+        suffix = Path(name).suffix.lower()
+        if suffix not in SUPPORTED_EXTENSIONS:
+            raise HTTPException(400, "Unsupported file type")
+        source = source_key(user_id, name)
+        if source in owned_sources(user_id):
+            raise HTTPException(409, "Document already exists")
+        contents = await file.read()
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / ("document" + suffix)
+            path.write_bytes(contents)
+            chunks = await asyncio.to_thread(ingest, str(path), original_filename=source)
+        if chunks <= 0:
+            raise HTTPException(422, "Document has no extractable text")
+        if supabase:
+            upload_file_to_cloud(contents, "verified_documents/" + source)
+        tasks.append({"filename": name, "status": "completed", "chunks": chunks})
+    return {"status": "success", "tasks": tasks, "files": [t["filename"] for t in tasks]}
 
 @app.get("/documents")
-async def list_documents():
-    """Returns the list of ingested, persisted documents."""
-    from app.ingestion.chunker import _load_registry
-    return {"documents": list(_load_registry())}
+async def list_documents(user_id: str = Depends(principal)):
+    return {"documents": sorted(s.split("|", 1)[1] for s in owned_sources(user_id))}
 
 @app.delete("/documents/{filename:path}")
-async def delete_document(filename: str):
-    """Deletes a document from ChromaDB and the ingested registry."""
+async def delete_document(filename: str, user_id: str = Depends(principal)):
     from app.rag import vector_store
     from app.ingestion.chunker import _load_registry, _save_registry
-
-    try:
-        # Delete from ChromaDB
-        vector_store._col.delete(where={"source": filename})
-        log.info("Deleted chunks for '%s' from vector store", filename)
-
-        # Remove from ingested tracking registry
-        registry = _load_registry()
-        if filename in registry:
-            registry.remove(filename)
-            _save_registry(registry)
-            log.info("Removed '%s' from ingestion registry", filename)
-
-        return {"status": "success", "deleted": filename}
-    except Exception as e:
-        log.error("Failed to delete document '%s': %s", filename, e)
-        raise HTTPException(status_code=500, detail=str(e))
+    from app.backend.storage import supabase, delete_file_from_cloud
+    source = allowed_source(user_id, filename)
+    if supabase and not delete_file_from_cloud("verified_documents/" + source):
+        raise HTTPException(503, "Document storage unavailable")
+    vector_store._col.delete(where={"source": source})
+    registry = _load_registry()
+    registry.discard(source)
+    _save_registry(registry)
+    return {"status": "success", "deleted": filename}
 
 # ── Voice Assistant Endpoints (STUB) ──────────────────────────────────────────
 
@@ -165,8 +133,8 @@ class StudentProfileUpdate(BaseModel):
     current_subject: str = None
 
 @app.post("/student/profile")
-async def create_student_profile(profile: StudentProfileUpdate, db: Session = Depends(get_db)):
-    student = db.query(Student).first()
+async def create_student_profile(profile: StudentProfileUpdate, db: Session = Depends(get_db), user_id: str = Depends(principal)):
+    student = owned_student(db, user_id)
     if not student:
         student = Student(name=profile.name or "Student", interests=profile.interests or [], current_subject=profile.current_subject or "High School Physics")
         db.add(student)
@@ -179,8 +147,8 @@ async def create_student_profile(profile: StudentProfileUpdate, db: Session = De
     return {"status": "success", "student": {"name": student.name, "interests": student.interests, "current_subject": student.current_subject}}
 
 @app.get("/student/profile")
-async def get_student_profile(db: Session = Depends(get_db)):
-    student = db.query(Student).first()
+async def get_student_profile(db: Session = Depends(get_db), user_id: str = Depends(principal)):
+    student = owned_student(db, user_id)
     if not student:
         return {"name": "Student", "interests": ["coding", "gaming"], "current_subject": "High School Physics", "study_streak": 0}
     return {
@@ -191,14 +159,14 @@ async def get_student_profile(db: Session = Depends(get_db)):
     }
 
 @app.post("/diagnostic/start")
-async def start_diagnostic(filename: str | None = None, db: Session = Depends(get_db)):
+async def start_diagnostic(filename: str | None = None, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.learning.diagnostic import generate_diagnostic_quiz
     from app.learning.curriculum_generator import generate_curriculum, generate_curriculum_from_document
     
     if filename:
-        data = await generate_curriculum_from_document(filename)
+        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
     else:
-        student = db.query(Student).first()
+        student = owned_student(db, user_id)
         subject = student.current_subject if student else "High School Physics"
         data = await generate_curriculum(subject)
         
@@ -227,14 +195,14 @@ def _update_streak_and_time(student, db: Session, minutes=5):
         db.commit()
 
 @app.post("/diagnostic/submit")
-async def submit_diagnostic(request: Request, filename: str | None = None, db: Session = Depends(get_db)):
+async def submit_diagnostic(request: Request, filename: str | None = None, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.learning.diagnostic import analyze_diagnostic_results
     from app.learning.curriculum_generator import generate_curriculum, generate_curriculum_from_document
     
     if filename:
-        data = await generate_curriculum_from_document(filename)
+        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
     else:
-        student = db.query(Student).first()
+        student = owned_student(db, user_id)
         subject = student.current_subject if student else "High School Physics"
         data = await generate_curriculum(subject)
         
@@ -247,7 +215,7 @@ async def submit_diagnostic(request: Request, filename: str | None = None, db: S
         
     mastery = analyze_diagnostic_results(req_data.get("answers", []), topics_list)
     
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     if student:
         current_mastery = dict(student.mastery_scores or {})
         current_mastery.update(mastery)
@@ -259,18 +227,18 @@ async def submit_diagnostic(request: Request, filename: str | None = None, db: S
     return {"status": "success", "mastery_updated": mastery}
 
 @app.get("/learning-path")
-async def get_learning_path(filename: str | None = None, db: Session = Depends(get_db)):
+async def get_learning_path(filename: str | None = None, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.learning.learning_path import generate_personalized_path
     from app.learning.curriculum_generator import generate_curriculum, generate_curriculum_from_document
     
     if filename:
-        data = await generate_curriculum_from_document(filename)
+        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
     else:
-        student = db.query(Student).first()
+        student = owned_student(db, user_id)
         subject = student.current_subject if student else "High School Physics"
         data = await generate_curriculum(subject)
     
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     
     mastery = student.mastery_scores if student and student.mastery_scores else {}
     
@@ -374,7 +342,7 @@ Rules:
 
 
 @app.post("/quiz/generate")
-async def generate_quiz(request: Request, db: Session = Depends(get_db)):
+async def generate_quiz(request: Request, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.learning.adaptive_quiz import generate_adaptive_question, AdaptiveQuizContext
     try:
         req_data = await request.json()
@@ -382,7 +350,7 @@ async def generate_quiz(request: Request, db: Session = Depends(get_db)):
     except:
         topic_name = "Units & Measurements"
         
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     current_mastery = student.mastery_scores.get(topic_name, 0.0) if student and student.mastery_scores else 0.0
     
     context = AdaptiveQuizContext(topic_name=topic_name, current_mastery=current_mastery)
@@ -394,7 +362,7 @@ async def generate_quiz(request: Request, db: Session = Depends(get_db)):
         return {"status": "error", "message": "Failed to generate question"}
 
 @app.post("/quiz/submit")
-async def submit_quiz(request: Request, db: Session = Depends(get_db)):
+async def submit_quiz(request: Request, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.learning.adaptive_quiz import update_mastery
     try:
         req_data = await request.json()
@@ -405,7 +373,7 @@ async def submit_quiz(request: Request, db: Session = Depends(get_db)):
     is_correct = req_data.get("is_correct", False)
     difficulty = req_data.get("difficulty", 0.5)
     
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     if student and topic_name:
         current_mastery = student.mastery_scores.get(topic_name, 0.0) if student.mastery_scores else 0.0
         new_mastery = update_mastery(current_mastery, difficulty, is_correct)
@@ -424,9 +392,9 @@ from app.models.flashcard import Flashcard
 from fsrs import Card as FSRSCard, State
 
 @app.get("/flashcards/due")
-async def get_due_flashcards(filename: str | None = None, db: Session = Depends(get_db)):
+async def get_due_flashcards(filename: str | None = None, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     try:
-        student = db.query(Student).first()
+        student = owned_student(db, user_id)
         if not student:
             return {"cards": []}
         
@@ -436,7 +404,7 @@ async def get_due_flashcards(filename: str | None = None, db: Session = Depends(
             Flashcard.due_date <= now
         )
         if filename:
-            query = query.filter(Flashcard.source_file == filename)
+            query = query.filter(Flashcard.source_file == allowed_source(user_id, filename))
             
         due_cards = query.limit(20).all()
         
@@ -452,12 +420,14 @@ async def get_due_flashcards(filename: str | None = None, db: Session = Depends(
                 "state": c.state
             })
         return {"cards": cards_out}
+    except HTTPException:
+        raise
     except Exception as e:
         log.error("Error fetching due flashcards: %s", e, exc_info=True)
         return {"cards": []}
 
 @app.post("/flashcards/generate")
-async def generate_file_flashcards(filename: str, count: int = 5, question_type: str = "short", db: Session = Depends(get_db)):
+async def generate_file_flashcards(filename: str, count: int = 5, question_type: str = "short", db: Session = Depends(get_db), user_id: str = Depends(principal)):
     FREE_LIMIT = 5
     if count > FREE_LIMIT:
         return {"status": "upgrade_required", "message": f"Free tier supports up to {FREE_LIMIT} cards per generation. Upgrade to CereBro Pro!", "limit": FREE_LIMIT}
@@ -466,7 +436,7 @@ async def generate_file_flashcards(filename: str, count: int = 5, question_type:
     if question_type not in ("short", "long", "tricky"):
         question_type = "short"
     
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     if not student:
         return {"status": "error", "message": "No student profile found"}
         
@@ -474,11 +444,18 @@ async def generate_file_flashcards(filename: str, count: int = 5, question_type:
     from app.backend.tasks.flashcard_tasks import generate_flashcards_task
     
     # Dispatch background job
-    task = generate_flashcards_task.delay(filename, count, question_type)
+    source = allowed_source(user_id, filename)
+    task_id = str(uuid.uuid4())
+    db.add(TaskOwner(task_id=task_id, owner=user_id))
+    db.commit()
+    task = generate_flashcards_task.apply_async(args=[source, count, question_type, student.id], task_id=task_id)
     return {"status": "processing", "task_id": task.id}
 
 @app.get("/tasks/status/{task_id}")
-async def get_task_status(task_id: str):
+async def get_task_status(task_id: str, db: Session = Depends(get_db), user_id: str = Depends(principal)):
+    record = db.get(TaskOwner, task_id)
+    if not record or record.owner != user_id:
+        raise HTTPException(404, "Task not found")
     """Common endpoint to poll the status of any Celery task by ID."""
     try:
         from celery.result import AsyncResult
@@ -505,7 +482,7 @@ async def get_task_status(task_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/flashcards/review")
-async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_db)):
+async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.learning.flashcard_engine import review_flashcard
     try:
         req_data = await request.json()
@@ -515,7 +492,7 @@ async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_
     card_id = req_data.get("id")
     rating = req_data.get("rating", "good")
     
-    db_card = db.query(Flashcard).filter(Flashcard.id == card_id).first()
+    db_card = db.query(Flashcard).filter(Flashcard.id == card_id, Flashcard.student_id == owned_student(db, user_id).id).first()
     if not db_card:
         return {"status": "error", "message": "Card not found"}
         
@@ -538,16 +515,16 @@ async def review_flashcard_endpoint(request: Request, db: Session = Depends(get_
     db_card.lapses = updated_fsrs_card.lapses
     db_card.last_review = updated_fsrs_card.last_review
     
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     _update_streak_and_time(student, db, minutes=1)
     db.commit()
     return {"status": "success", "next_due": db_card.due_date.isoformat()}
 
 @app.get("/dashboard/progress")
-async def get_dashboard_progress(filename: str | None = None, db: Session = Depends(get_db)):
+async def get_dashboard_progress(filename: str | None = None, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.learning.curriculum_generator import generate_curriculum_from_document, generate_curriculum
     
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     if not student:
         return {"mastery": {}, "study_streak": 0}
         
@@ -555,7 +532,7 @@ async def get_dashboard_progress(filename: str | None = None, db: Session = Depe
     subject = student.current_subject
     
     if filename:
-        data = await generate_curriculum_from_document(filename)
+        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
         subject = filename
         if data and "topics" in data:
             doc_topics = [t["name"] for t in data["topics"]]
@@ -577,8 +554,8 @@ async def get_dashboard_progress(filename: str | None = None, db: Session = Depe
     }
 
 @app.get("/dashboard/parent")
-async def get_parent_view(db: Session = Depends(get_db)):
-    student = db.query(Student).first()
+async def get_parent_view(db: Session = Depends(get_db), user_id: str = Depends(principal)):
+    student = owned_student(db, user_id)
     if not student:
         return {"summary": "No student data available."}
         
@@ -598,14 +575,15 @@ async def get_parent_view(db: Session = Depends(get_db)):
 @app.get("/sessions")
 async def get_sessions(request: Request):
     """Returns chat sessions for the authenticated user only."""
-    user_id = request.headers.get("X-User-Id") or None
+    user_id = owner_key(principal(request))
     from app.memory.storage import list_sessions
     return {"sessions": list_sessions(user_id=user_id)}
 
 @app.get("/sessions/{session_id}")
 async def get_session(session_id: str, request: Request):
+    checked_session_id(session_id)
     """Returns a specific chat session with its messages."""
-    user_id = request.headers.get("X-User-Id") or None
+    user_id = owner_key(principal(request))
     from app.memory.storage import load_session
     session = load_session(session_id, user_id=user_id)
     if not session:
@@ -614,29 +592,37 @@ async def get_session(session_id: str, request: Request):
 
 @app.delete("/sessions/{session_id}")
 async def delete_chat_session(session_id: str, request: Request):
+    checked_session_id(session_id)
     """Deletes a chat session."""
-    user_id = request.headers.get("X-User-Id") or None
+    user_id = owner_key(principal(request))
     from app.memory.storage import delete_session
+    from app.memory.storage import load_session
+    if not load_session(session_id, user_id=user_id):
+        raise HTTPException(404, "Session not found")
     delete_session(session_id, user_id=user_id)
     return {"status": "success"}
 
 @app.put("/sessions/{session_id}")
 async def rename_chat_session(session_id: str, request: Request):
+    checked_session_id(session_id)
     """Renames a chat session."""
-    user_id = request.headers.get("X-User-Id") or None
+    user_id = owner_key(principal(request))
     data = await request.json()
     new_title = data.get("title")
     if not new_title:
         raise HTTPException(status_code=400, detail="Title is required")
     from app.memory.storage import rename_session
+    from app.memory.storage import load_session
+    if not load_session(session_id, user_id=user_id):
+        raise HTTPException(404, "Session not found")
     rename_session(session_id, new_title, user_id=user_id)
     return {"status": "success"}
 
 
 @app.post("/dashboard/mastery/increment")
-async def increment_mastery(topic_id: str, amount: float = 0.2, db: Session = Depends(get_db)):
+async def increment_mastery(topic_id: str, amount: float = 0.2, db: Session = Depends(get_db), user_id: str = Depends(principal)):
     from app.models.student import Student
-    student = db.query(Student).first()
+    student = owned_student(db, user_id)
     if not student:
         raise HTTPException(status_code=404, detail="No student profile found")
     
@@ -665,9 +651,24 @@ async def study_group_stream(websocket: WebSocket):
             question = data.get("question", "")
             history = data.get("history", [])
             session_id = data.get("session_id")
-            user_id = data.get("user_id") or None
+            try:
+                identity = await asyncio.to_thread(verify_token, data.get("token", ""))
+                user_id = owner_key(identity)
+                if session_id:
+                    checked_session_id(session_id)
+                    from app.memory.storage import load_session
+                    if not load_session(session_id, user_id=user_id):
+                        raise HTTPException(404, "Session not found")
+            except HTTPException:
+                await websocket.close(code=1008)
+                return
             attached_documents = data.get("attached_documents") or []
 
+            try:
+                source_filter = scoped_sources(identity, attached_documents)
+            except HTTPException:
+                await websocket.close(code=1008)
+                return
             if not question:
                 continue
 
@@ -684,9 +685,8 @@ async def study_group_stream(websocket: WebSocket):
                 try:
                     from app.rag import vector_store
                     from app.tools.query_rewriter import rewrite_query
-                    if vector_store.count() > 0:
+                    if source_filter:
                         search_query = await rewrite_query(question, history)
-                        source_filter = attached_documents if attached_documents else None
                         from app.rag import retrieve_context
                         results = retrieve_context(search_query, source_filter=source_filter)
                         if results:
@@ -753,7 +753,7 @@ async def study_group_stream(websocket: WebSocket):
                     title = f"📚 Study Group: {_make_title(question)}"
                 else:
                     from app.memory.storage import load_session
-                    existing = load_session(session_id)
+                    existing = load_session(session_id, user_id=user_id)
                     title = existing.get("title", _make_title(question)) if existing else _make_title(question)
 
                 full_messages = [MemMessage(role=m["role"], content=m["content"]) for m in history]
@@ -784,7 +784,17 @@ async def chat_stream(websocket: WebSocket):
             question = data.get("question", "")
             history = data.get("history", [])
             session_id = data.get("session_id")
-            user_id = data.get("user_id") or None
+            try:
+                identity = await asyncio.to_thread(verify_token, data.get("token", ""))
+                user_id = owner_key(identity)
+                if session_id:
+                    checked_session_id(session_id)
+                    from app.memory.storage import load_session
+                    if not load_session(session_id, user_id=user_id):
+                        raise HTTPException(404, "Session not found")
+            except HTTPException:
+                await websocket.close(code=1008)
+                return
             # Support both single-doc (legacy) and multi-doc selection
             attached_documents = data.get("attached_documents") or []
             if not attached_documents:
@@ -792,6 +802,11 @@ async def chat_stream(websocket: WebSocket):
                 if legacy:
                     attached_documents = [legacy]
             
+            try:
+                source_filter = scoped_sources(identity, attached_documents)
+            except HTTPException:
+                await websocket.close(code=1008)
+                return
             if not question:
                 continue
                 
@@ -812,7 +827,6 @@ async def chat_stream(websocket: WebSocket):
                 await websocket.send_text(chunk_str)
                 
             # Process chat and stream back (with optional document scoping)
-            source_filter = attached_documents if attached_documents else None
             response_text, _ = await process_chat(question, history, send_chunk, source_filter=source_filter)
             
             # Save the session
@@ -826,7 +840,7 @@ async def chat_stream(websocket: WebSocket):
                 else:
                     # Keep existing title if we can load it
                     from app.memory.storage import load_session
-                    existing = load_session(session_id)
+                    existing = load_session(session_id, user_id=user_id)
                     title = existing.get("title", _make_title(question)) if existing else _make_title(question)
 
                 # Reconstruct full history list to save

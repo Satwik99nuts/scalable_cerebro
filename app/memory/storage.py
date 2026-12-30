@@ -22,6 +22,8 @@ ANONYMOUS_USER = "anonymous"
 def _user_dir(user_id: Optional[str] = None) -> str:
     """Returns the directory for a given user's sessions."""
     uid = (user_id or ANONYMOUS_USER).strip() or ANONYMOUS_USER
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", uid):
+        raise ValueError("Invalid session owner")
     return os.path.join(SESSIONS_DIR, uid)
 
 
@@ -32,6 +34,8 @@ def _ensure_dir(user_id: Optional[str] = None) -> None:
 # ── Session file helpers ────────────────────────────────────────────────────
 
 def session_path(session_id: str, user_id: Optional[str] = None) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", session_id):
+        raise ValueError("Invalid session identifier")
     return os.path.join(_user_dir(user_id), f"{session_id}.json")
 
 
@@ -149,6 +153,11 @@ def list_sessions(user_id: Optional[str] = None) -> List[dict]:
 def delete_session(session_id: str, user_id: Optional[str] = None) -> None:
     path = session_path(session_id, user_id)
     try:
+        from app.config import SUPABASE_URL
+        if SUPABASE_URL:
+            from app.backend.storage import delete_file_from_cloud
+            if not delete_file_from_cloud(f"chat_sessions/{user_id or ANONYMOUS_USER}/{session_id}.json"):
+                raise RuntimeError("Could not delete cloud session")
         if os.path.exists(path):
             os.remove(path)
     except Exception as e:
@@ -163,8 +172,7 @@ def rename_session(session_id: str, new_title: str, user_id: Optional[str] = Non
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
         data["title"] = new_title
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        save_session(session_id, new_title, [Message(role=m["role"], content=m["content"]) for m in data["messages"]], attached_document=data.get("attached_document"), user_id=user_id)
     except Exception as e:
         log.error("Failed to rename session %s: %s", session_id, e)
 

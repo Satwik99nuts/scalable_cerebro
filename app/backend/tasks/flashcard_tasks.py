@@ -12,7 +12,7 @@ from app.logger import get_logger
 log = get_logger("backend.tasks.flashcard")
 
 @celery_app.task(bind=True, name="generate_flashcards")
-def generate_flashcards_task(self, filename: str, count: int, question_type: str) -> Dict[str, Any]:
+def generate_flashcards_task(self, filename: str, count: int, question_type: str, student_id: int) -> Dict[str, Any]:
     """
     Background job to generate flashcards from a specific document.
     """
@@ -21,7 +21,7 @@ def generate_flashcards_task(self, filename: str, count: int, question_type: str
     # Establish a fresh DB session for the worker
     db = SessionLocal()
     try:
-        student = db.query(Student).first()
+        student = db.get(Student, student_id)
         if not student:
             return {"status": "error", "message": "No student profile found"}
             
