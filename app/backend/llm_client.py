@@ -9,7 +9,7 @@ import datetime
 import os
 
 from app.backend.gateway import gateway_acompletion
-from app.config import GROQ_API_KEY, GROQ_MODEL
+from app.config import GROQ_API_KEY, GROQ_MODEL, GEMINI_API_KEY, OPENAI_API_KEY
 from app.logger import get_logger
 from app.prompts.loader import load_prompt
 from app.rag import retrieve_context
@@ -18,14 +18,7 @@ from app.tools.query_rewriter import rewrite_query
 
 log = get_logger("backend.llm")
 
-# ── Startup validation ────────────────────────────────────────────────────────
-if not GROQ_API_KEY:
-    log.error(
-        "GROQ_API_KEY is not set. CereBro requires a Groq API key.\n"
-        "Get a free key at: https://console.groq.com\n"
-        "Then add it to your .env file: GROQ_API_KEY=gsk_..."
-    )
-
+# A configured fallback is sufficient; never reveal key values or status details in the UI.
 _qa_prompt = load_prompt("qa.txt")
 _system_prompt_template = load_prompt("system.txt")
 
@@ -38,7 +31,7 @@ def _build_system_prompt(source_filter=None) -> str:
             f"**Uploaded documents available:** {', '.join(documents) or 'None'}")
 
 # ── LiteLLM Router Config ───────────────────────────────────────────────────
-_has_api_key = bool(GROQ_API_KEY)
+_has_api_key = bool(GROQ_API_KEY or GEMINI_API_KEY or OPENAI_API_KEY)
 
 
 async def process_chat(
@@ -60,11 +53,7 @@ async def process_chat(
         (full_response_text, unique_citations)
     """
     if not _has_api_key:
-        error_msg = (
-            "⚠️ **No Groq API key configured.**\n\n"
-            "Please add `GROQ_API_KEY=gsk_...` to your `.env` file and restart the backend.\n"
-            "Get a free key at https://console.groq.com"
-        )
+        error_msg = "AI service is temporarily unavailable. Please try again."
         await send_chunk_fn(json.dumps({"type": "token", "content": error_msg}))
         return error_msg, []
 
@@ -118,16 +107,13 @@ async def process_chat(
                 full_response += content
                 payload: dict = {"type": "token", "content": content}
                 if first_chunk:
-                    payload["model"] = f"LiteLLM Gateway • {model_name.replace('groq/', '')}"
+                    payload["model"] = "LiteLLM Gateway"
                     first_chunk = False
                 await send_chunk_fn(json.dumps(payload))
 
     except Exception as e:
-        log.error("Groq request failed: %s", e)
-        error_msg = (
-            f"⚠️ **Groq request failed:** {e}\n\n"
-            "Check your API key and internet connection, then try again."
-        )
+        log.warning("Chat completion failed (%s)", type(e).__name__)
+        error_msg = "AI service is temporarily unavailable. Please try again."
         await send_chunk_fn(json.dumps({"type": "token", "content": error_msg}))
         return error_msg, []
 

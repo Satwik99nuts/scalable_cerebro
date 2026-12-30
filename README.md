@@ -340,3 +340,5 @@ Use the Clerk and ownership variables above and the exact public Render HTTPS
 origin in Vercel. Never publish API keys or reuse an old unauthenticated resource
 namespace. Health only indicates the ASGI process started; it does not guarantee
 database, Redis, model, embedding or end-to-end functionality.
+
+Gateway provider order: configured Groq primary, then configured Gemini, then existing configured OpenAI. Optional `GEMINI_MODEL` overrides the documented default `gemini-3.8-flash`. Gemini omits the optional temperature field; the gateway preserves structured-output parameters. Streaming fallback occurs only before any chunk is emitted. A provider error is reported generically to the UI without upstream request, response or secret details.

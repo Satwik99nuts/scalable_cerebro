@@ -7,6 +7,7 @@ load_dotenv()
 GROQ_API_KEY       = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL         = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 GEMINI_API_KEY     = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL       = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 OPENAI_API_KEY     = os.getenv("OPENAI_API_KEY", "")
 GATEWAY_ROUTING_STRATEGY = os.getenv("GATEWAY_ROUTING_STRATEGY", "latency-based-routing")
 

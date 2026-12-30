@@ -255,6 +255,7 @@ def test_chat_cold_start_does_not_block_health(setup, monkeypatch):
     gateway_spec = importlib.util.spec_from_file_location("real_gateway_cold_test", Path(__file__).resolve().parents[1] / "app/backend/gateway.py")
     gateway = importlib.util.module_from_spec(gateway_spec)
     gateway_spec.loader.exec_module(gateway)
+    monkeypatch.setattr(gateway, "GROQ_API_KEY", "synthetic")
     started = {name: threading.Event() for name in ("scope", "import", "router")}
     release = {name: threading.Event() for name in started}
     router_calls = []
@@ -316,6 +317,7 @@ def test_concurrent_gateway_calls_share_one_cold_initializer(monkeypatch):
     spec = importlib.util.spec_from_file_location("gateway_concurrent_test", Path(__file__).resolve().parents[1] / "app/backend/gateway.py")
     gateway = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gateway)
+    monkeypatch.setattr(gateway, "GROQ_API_KEY", "synthetic")
     calls = []
     class SyntheticRouter:
         async def acompletion(self, *args, **kwargs):
@@ -330,3 +332,118 @@ def test_concurrent_gateway_calls_share_one_cold_initializer(monkeypatch):
         assert results == ["ok"] * 3
     asyncio.run(check())
     assert len(calls) == 1
+
+def _synthetic_gateway(monkeypatch):
+    import importlib.util
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    spec = importlib.util.spec_from_file_location("gateway_provider_test", Path(__file__).resolve().parents[1] / "app/backend/gateway.py")
+    gateway = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gateway)
+    monkeypatch.setattr(gateway, "GROQ_API_KEY", "synthetic-groq")
+    monkeypatch.setattr(gateway, "GROQ_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setattr(gateway, "GEMINI_API_KEY", "synthetic-gemini")
+    monkeypatch.setattr(gateway, "GEMINI_MODEL", "gemini-3.8-flash")
+    monkeypatch.setattr(gateway, "OPENAI_API_KEY", "")
+    return gateway
+
+
+def test_provider_groups_are_distinct_and_configurable(monkeypatch):
+    gateway = _synthetic_gateway(monkeypatch)
+    module = types.ModuleType("litellm")
+    module.Router = Mock()
+    monkeypatch.setitem(sys.modules, "litellm", module)
+    monkeypatch.setattr(gateway, "GEMINI_MODEL", "gemini/selected-model")
+    gateway.initialize_router()
+    options = module.Router.call_args.kwargs
+    assert options["fallbacks"] == [] and options["num_retries"] == 0
+    assert [(m["model_name"], m["litellm_params"]["model"]) for m in options["model_list"]] == [
+        ("groq-primary", "groq/openai/gpt-oss-120b"),
+        ("gemini-fallback", "gemini/selected-model"),
+    ]
+
+
+def test_groq_primary_and_gemini_param_omission(monkeypatch):
+    import asyncio
+    gateway = _synthetic_gateway(monkeypatch)
+    calls = []
+    class FakeRouter:
+        fail = False
+        async def acompletion(self, **kwargs):
+            calls.append(kwargs)
+            if self.fail and kwargs["model"] == "groq-primary":
+                raise RuntimeError("provider secret details")
+            return kwargs["model"]
+    router = FakeRouter()
+    monkeypatch.setattr(gateway, "router", router)
+    params = {"messages":[], "temperature":0.7, "response_format":{"type":"json_object"}}
+    assert asyncio.run(gateway.gateway_acompletion(model="groq/openai/gpt-oss-120b", **params)) == "groq-primary"
+    assert len(calls) == 1 and calls[0]["temperature"] == 0.7
+    router.fail = True
+    calls.clear()
+    assert asyncio.run(gateway.gateway_acompletion(**params)) == "gemini-fallback"
+    assert [c["model"] for c in calls] == ["groq-primary","gemini-fallback"]
+    assert calls[0]["temperature"] == 0.7 and "temperature" not in calls[1]
+    assert calls[1]["response_format"] == params["response_format"]
+    assert params["temperature"] == 0.7
+
+
+def test_stream_can_fallback_before_first_chunk_and_not_after(monkeypatch):
+    import asyncio
+    gateway = _synthetic_gateway(monkeypatch)
+    calls = []
+    class FakeRouter:
+        partial = False
+        async def acompletion(self, **kwargs):
+            calls.append(kwargs)
+            async def chunks():
+                if kwargs["model"] == "groq-primary":
+                    if self.partial:
+                        yield "original"
+                    raise RuntimeError("sensitive upstream request")
+                yield "fallback"
+            return chunks()
+    router = FakeRouter()
+    monkeypatch.setattr(gateway, "router", router)
+    async def full():
+        stream = await gateway.gateway_acompletion(messages=[], stream=True, temperature=0.3)
+        return [chunk async for chunk in stream]
+    assert asyncio.run(full()) == ["fallback"]
+    assert [c["model"] for c in calls] == ["groq-primary","gemini-fallback"]
+    assert "temperature" not in calls[1]
+    calls.clear()
+    router.partial = True
+    async def partial():
+        stream = await gateway.gateway_acompletion(messages=[], stream=True)
+        assert await anext(stream) == "original"
+        with pytest.raises(gateway.GatewayUnavailable) as err:
+            await anext(stream)
+        assert "sensitive" not in str(err.value)
+    asyncio.run(partial())
+    assert [c["model"] for c in calls] == ["groq-primary"]
+
+
+def test_failure_and_safety_errors_are_sanitized(monkeypatch, caplog):
+    import asyncio
+    gateway = _synthetic_gateway(monkeypatch)
+    calls = []
+    class ContentPolicyViolationError(Exception): pass
+    class FakeRouter:
+        failure = RuntimeError
+        async def acompletion(self, **kwargs):
+            calls.append(kwargs["model"])
+            raise self.failure("sensitive-upstream-content synthetic-groq")
+    router = FakeRouter()
+    monkeypatch.setattr(gateway, "router", router)
+    with pytest.raises(gateway.GatewayUnavailable) as err:
+        asyncio.run(gateway.gateway_acompletion(messages=[]))
+    assert "sensitive" not in str(err.value)
+    assert "sensitive-upstream-content" not in caplog.text
+    assert "synthetic-groq" not in caplog.text
+    assert calls == ["groq-primary","gemini-fallback"]
+    calls.clear()
+    router.failure = ContentPolicyViolationError
+    with pytest.raises(gateway.GatewayUnavailable):
+        asyncio.run(gateway.gateway_acompletion(messages=[]))
+    assert calls == ["groq-primary"]
