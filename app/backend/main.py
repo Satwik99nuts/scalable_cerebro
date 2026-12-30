@@ -61,6 +61,8 @@ async def upload_documents(files: List[UploadFile] = File(...), user_id: str = D
     from pathlib import Path
     from app.ingestion.chunker import SUPPORTED_EXTENSIONS
     from app.backend.storage import supabase, upload_file_to_cloud
+    if not files or len(files) > 5:
+        raise HTTPException(400, "Upload between 1 and 5 documents at a time")
     tasks = []
     for file in files:
         name = checked_filename(file.filename)
@@ -70,7 +72,9 @@ async def upload_documents(files: List[UploadFile] = File(...), user_id: str = D
         source = source_key(user_id, name)
         if source in await asyncio.to_thread(owned_sources, user_id):
             raise HTTPException(409, "Document already exists")
-        contents = await file.read()
+        contents = await file.read(5 * 1024 * 1024 + 1)
+        if len(contents) > 5 * 1024 * 1024:
+            raise HTTPException(413, "Document exceeds the 5 MiB limit")
         with TemporaryDirectory() as temp:
             path = Path(temp) / ("document" + suffix)
             path.write_bytes(contents)

@@ -29,7 +29,7 @@ def _get_ranker():
             if _ranker is None:
                 from flashrank import Ranker
                 log.info("Loading FlashRank Ranker lazily...")
-                _ranker = Ranker(model_name="ms-marco-TinyBERT-L-2-v2")
+                _ranker = Ranker(model_name="ms-marco-TinyBERT-L-2-v2", max_length=256)
     return _ranker
 
 def __getattr__(name):
@@ -168,8 +168,15 @@ def retrieve_context(
 
     # 4. Rerank
     try:
-        rerankrequest = RerankRequest(query=query, passages=passages)
-        reranked_results = _get_ranker().rerank(rerankrequest)
+        from app.llm.embedding import inference_lock
+        reranked_results = []
+        with inference_lock:
+            ranker = _get_ranker()
+            # Pairwise cross-encoder scores are comparable across microbatches.
+            for offset in range(0, len(passages), 4):
+                request = RerankRequest(query=query, passages=passages[offset:offset + 4])
+                reranked_results.extend(ranker.rerank(request))
+        reranked_results.sort(key=lambda result: float(result.get("score", 0)), reverse=True)
 
         final_results = []
         rerank_scores = []

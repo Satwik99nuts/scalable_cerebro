@@ -378,13 +378,20 @@ def ingest(path: str, original_filename: str = None) -> int:
             return 0
 
         docs = load_document(path, source_name=key)
-        registry.add(key)
-        _save_registry(registry)
-
     if not docs:
         return 0
 
+    if original_filename and original_filename.startswith("verified_") and sum(len(doc["text"]) for doc in docs) > 250_000:
+        from fastapi import HTTPException
+        raise HTTPException(413, "Document contains too much text; split it into smaller documents")
     chunks = chunk_documents(docs)
+    if original_filename and original_filename.startswith("verified_") and len(chunks) > 500:
+        from fastapi import HTTPException
+        raise HTTPException(413, "Document contains too many chunks; split it into smaller documents")
     vector_store.add(chunks)
+    if not os.path.isdir(path):
+        registry = _load_registry()
+        registry.add(key)
+        _save_registry(registry)
     log.info("Ingested %d chunks from '%s'", len(chunks), original_filename or path)
     return len(chunks)

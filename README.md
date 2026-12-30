@@ -326,12 +326,21 @@ Use Python 3.12, root directory at the Git repository root, **Build Command**
 `bash scripts/build-backend.sh`, **Start Command**
 `bash scripts/start-backend.sh`, health path `/health`.
 Do not use the example Django WSGI command or desktop dependency list.
-The build installs a CPU-only PyTorch wheel first to avoid CUDA downloads.
-The ASGI server uses one worker and platform-provided PORT; AI models and
-provider router are lazy. The first document upload or retrieval may download
-and load models, and can exceed memory limits of very small instances. Validate
-on a staging instance with representative documents, and configure persistent
-storage or a separate secured Chroma service for shared vector access. A separate
+The build uses ONNX Runtime and tokenizers, not PyTorch, and verifies the public
+23 MB quantized MiniLM model and tokenizer against pinned SHA-256 checksums.
+The ASGI server uses one worker and platform-provided PORT; inference uses
+one CPU thread, microbatches of four and normalized 384-dimensional mean pooling.
+Document text stays local for embedding. Upload requests accept up to five files
+of at most 5 MiB, and reject documents whose extracted text exceeds 250,000
+characters or 500 chunks; split longer study materials into smaller files.
+Run `python scripts/prepare-embedding-model.py` before local ingestion, or set
+`CEREBRO_EMBEDDING_DIR` consistently at build and runtime to a directory containing
+the verified assets. The pinned AVX2 model is for x86-64 CPU deployment; re-index
+previously embedded documents if retrieval quality changes, since quantization
+can change distances slightly. The first retrieval may initialize the existing
+compact FlashRank model. Validate on a staging instance with representative
+documents; the memory budget of a 512 MiB instance is not guaranteed. Configure
+persistent storage or a separate secured Chroma service for shared vector access. A separate
 Celery worker uses `celery -A app.backend.celery_app worker --loglevel=info --pool=solo`
 with the same database and Redis service. Do not rely on local ephemeral SQLite,
 Chroma or session files for a multi-instance production service.
