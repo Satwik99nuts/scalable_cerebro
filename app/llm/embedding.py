@@ -8,20 +8,24 @@ Model: all-MiniLM-L6-v2 — tiny (80 MB), 384-dim, CPU-friendly, ~1 s/100 chunks
 The model is loaded once at import time and reused for all subsequent calls.
 """
 from __future__ import annotations
+from threading import Lock
 from app.logger import get_logger
 
 log = get_logger("embedding")
 
 # ── Lazy-load model once ──────────────────────────────────────────────────────
 _model = None
+_model_lock = Lock()
 
 def _get_model():
     global _model
     if _model is None:
-        from sentence_transformers import SentenceTransformer
-        log.info("Loading sentence-transformers model (first time only)…")
-        _model = SentenceTransformer("all-MiniLM-L6-v2")
-        log.info("Embedding model ready.")
+        with _model_lock:
+            if _model is None:
+                from sentence_transformers import SentenceTransformer
+                log.info("Loading sentence-transformers model (first time only)…")
+                _model = SentenceTransformer("all-MiniLM-L6-v2")
+                log.info("Embedding model ready.")
     return _model
 
 

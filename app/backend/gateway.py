@@ -3,10 +3,10 @@ CereBro Enterprise LLM Gateway
 Provides load-balancing, automatic fallbacks, and single integration point for LiteLLM.
 """
 
+import asyncio
 import os
 from threading import Lock
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
-from litellm import Router
 
 from app.config import (
     GROQ_API_KEY, 
@@ -19,7 +19,7 @@ from app.logger import get_logger
 
 log = get_logger("backend.gateway")
 
-def initialize_router() -> Router:
+def initialize_router():
     """Builds and initializes the LiteLLM Router with fallback configurations."""
     
     model_list = []
@@ -61,6 +61,7 @@ def initialize_router() -> Router:
     if not model_list:
         raise RuntimeError("No LLM provider configured")
 
+    from litellm import Router
     router = Router(
         model_list=model_list,
         routing_strategy=GATEWAY_ROUTING_STRATEGY,
@@ -77,6 +78,16 @@ router = None
 _router_lock = Lock()
 
 
+def _get_router():
+    # This may perform a heavyweight import and synchronous client setup.
+    # The lock is acquired only on a background thread, never the event loop.
+    global router
+    with _router_lock:
+        if router is None:
+            router = initialize_router()
+        return router
+
+
 async def gateway_acompletion(*args, **kwargs):
     """
     Unified async completion wrapper through the Gateway.
@@ -85,13 +96,9 @@ async def gateway_acompletion(*args, **kwargs):
     if "model" not in kwargs or kwargs["model"] == GROQ_MODEL or kwargs["model"].endswith(GROQ_MODEL):
         kwargs["model"] = "primary-model"
     
-    global router
     try:
-        if router is None:
-            with _router_lock:
-                if router is None:
-                    router = initialize_router()
-        return await router.acompletion(*args, **kwargs)
+        active_router = router if router is not None else await asyncio.to_thread(_get_router)
+        return await active_router.acompletion(*args, **kwargs)
     except Exception as e:
         log.error(f"Gateway Router failed all fallbacks: {e}")
         raise

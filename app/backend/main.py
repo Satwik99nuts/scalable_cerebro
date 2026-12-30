@@ -1,6 +1,7 @@
 import os
 import uuid
 import asyncio
+from importlib import import_module
 from contextlib import asynccontextmanager
 from typing import List
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, HTTPException, Request, Depends
@@ -67,7 +68,7 @@ async def upload_documents(files: List[UploadFile] = File(...), user_id: str = D
         if suffix not in SUPPORTED_EXTENSIONS:
             raise HTTPException(400, "Unsupported file type")
         source = source_key(user_id, name)
-        if source in owned_sources(user_id):
+        if source in await asyncio.to_thread(owned_sources, user_id):
             raise HTTPException(409, "Document already exists")
         contents = await file.read()
         with TemporaryDirectory() as temp:
@@ -77,16 +78,17 @@ async def upload_documents(files: List[UploadFile] = File(...), user_id: str = D
         if chunks <= 0:
             raise HTTPException(422, "Document has no extractable text")
         if supabase:
-            upload_file_to_cloud(contents, "verified_documents/" + source)
+            await asyncio.to_thread(upload_file_to_cloud, contents, "verified_documents/" + source)
         tasks.append({"filename": name, "status": "completed", "chunks": chunks})
     return {"status": "success", "tasks": tasks, "files": [t["filename"] for t in tasks]}
 
 @app.get("/documents")
 async def list_documents(user_id: str = Depends(principal)):
-    return {"documents": sorted(s.split("|", 1)[1] for s in owned_sources(user_id))}
+    sources = await asyncio.to_thread(owned_sources, user_id)
+    return {"documents": sorted(s.split("|", 1)[1] for s in sources)}
 
 @app.delete("/documents/{filename:path}")
-async def delete_document(filename: str, user_id: str = Depends(principal)):
+def delete_document(filename: str, user_id: str = Depends(principal)):
     from app.rag import vector_store
     from app.ingestion.chunker import _load_registry, _save_registry
     from app.backend.storage import supabase, delete_file_from_cloud
@@ -163,7 +165,7 @@ async def start_diagnostic(filename: str | None = None, db: Session = Depends(ge
     from app.learning.curriculum_generator import generate_curriculum, generate_curriculum_from_document
     
     if filename:
-        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
+        data = await generate_curriculum_from_document(await asyncio.to_thread(allowed_source, user_id, filename))
     else:
         student = owned_student(db, user_id)
         subject = student.current_subject if student else "High School Physics"
@@ -199,7 +201,7 @@ async def submit_diagnostic(request: Request, filename: str | None = None, db: S
     from app.learning.curriculum_generator import generate_curriculum, generate_curriculum_from_document
     
     if filename:
-        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
+        data = await generate_curriculum_from_document(await asyncio.to_thread(allowed_source, user_id, filename))
     else:
         student = owned_student(db, user_id)
         subject = student.current_subject if student else "High School Physics"
@@ -231,7 +233,7 @@ async def get_learning_path(filename: str | None = None, db: Session = Depends(g
     from app.learning.curriculum_generator import generate_curriculum, generate_curriculum_from_document
     
     if filename:
-        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
+        data = await generate_curriculum_from_document(await asyncio.to_thread(allowed_source, user_id, filename))
     else:
         student = owned_student(db, user_id)
         subject = student.current_subject if student else "High School Physics"
@@ -403,7 +405,7 @@ async def get_due_flashcards(filename: str | None = None, db: Session = Depends(
             Flashcard.due_date <= now
         )
         if filename:
-            query = query.filter(Flashcard.source_file == allowed_source(user_id, filename))
+            query = query.filter(Flashcard.source_file == await asyncio.to_thread(allowed_source, user_id, filename))
             
         due_cards = query.limit(20).all()
         
@@ -443,7 +445,7 @@ async def generate_file_flashcards(filename: str, count: int = 5, question_type:
     from app.backend.tasks.flashcard_tasks import generate_flashcards_task
     
     # Dispatch background job
-    source = allowed_source(user_id, filename)
+    source = await asyncio.to_thread(allowed_source, user_id, filename)
     task_id = str(uuid.uuid4())
     db.add(TaskOwner(task_id=task_id, owner=user_id))
     db.commit()
@@ -540,7 +542,7 @@ async def get_dashboard_progress(filename: str | None = None, db: Session = Depe
     subject = student.current_subject
     
     if filename:
-        data = await generate_curriculum_from_document(allowed_source(user_id, filename))
+        data = await generate_curriculum_from_document(await asyncio.to_thread(allowed_source, user_id, filename))
         subject = filename
         if data and "topics" in data:
             doc_topics = [t["name"] for t in data["topics"]]
@@ -581,14 +583,14 @@ async def get_parent_view(db: Session = Depends(get_db), user_id: str = Depends(
 # ── Chat Session Management ──────────────────────────────────────────────────
 
 @app.get("/sessions")
-async def get_sessions(request: Request):
+def get_sessions(request: Request):
     """Returns chat sessions for the authenticated user only."""
     user_id = owner_key(principal(request))
     from app.memory.storage import list_sessions
     return {"sessions": list_sessions(user_id=user_id)}
 
 @app.get("/sessions/{session_id}")
-async def get_session(session_id: str, request: Request):
+def get_session(session_id: str, request: Request):
     checked_session_id(session_id)
     """Returns a specific chat session with its messages."""
     user_id = owner_key(principal(request))
@@ -599,7 +601,7 @@ async def get_session(session_id: str, request: Request):
     return session
 
 @app.delete("/sessions/{session_id}")
-async def delete_chat_session(session_id: str, request: Request):
+def delete_chat_session(session_id: str, request: Request):
     checked_session_id(session_id)
     """Deletes a chat session."""
     user_id = owner_key(principal(request))
@@ -614,16 +616,16 @@ async def delete_chat_session(session_id: str, request: Request):
 async def rename_chat_session(session_id: str, request: Request):
     checked_session_id(session_id)
     """Renames a chat session."""
-    user_id = owner_key(principal(request))
+    user_id = owner_key(await asyncio.to_thread(principal, request))
     data = await request.json()
     new_title = data.get("title")
     if not new_title:
         raise HTTPException(status_code=400, detail="Title is required")
     from app.memory.storage import rename_session
     from app.memory.storage import load_session
-    if not load_session(session_id, user_id=user_id):
+    if not await asyncio.to_thread(load_session, session_id, user_id=user_id):
         raise HTTPException(404, "Session not found")
-    rename_session(session_id, new_title, user_id=user_id)
+    await asyncio.to_thread(rename_session, session_id, new_title, user_id=user_id)
     return {"status": "success"}
 
 
@@ -665,7 +667,7 @@ async def study_group_stream(websocket: WebSocket):
                 if session_id:
                     checked_session_id(session_id)
                     from app.memory.storage import load_session
-                    if not load_session(session_id, user_id=user_id):
+                    if not await asyncio.to_thread(load_session, session_id, user_id=user_id):
                         raise HTTPException(404, "Session not found")
             except HTTPException:
                 await websocket.close(code=1008)
@@ -673,7 +675,7 @@ async def study_group_stream(websocket: WebSocket):
             attached_documents = data.get("attached_documents") or []
 
             try:
-                source_filter = scoped_sources(identity, attached_documents)
+                source_filter = await asyncio.to_thread(scoped_sources, identity, attached_documents)
             except HTTPException:
                 await websocket.close(code=1008)
                 return
@@ -685,18 +687,18 @@ async def study_group_stream(websocket: WebSocket):
             import json as _json
 
             try:
-                from app.orchestration.study_group import study_group_app
+                group_module = await asyncio.to_thread(import_module, "app.orchestration.study_group")
+                study_group_app = group_module.study_group_app
                 from langchain_core.messages import HumanMessage, AIMessage
 
                 # Gather RAG context for the agents
                 context_docs = ""
                 try:
-                    from app.rag import vector_store
-                    from app.tools.query_rewriter import rewrite_query
                     if source_filter:
-                        search_query = await rewrite_query(question, history)
-                        from app.rag import retrieve_context
-                        results = retrieve_context(search_query, source_filter=source_filter)
+                        rewrite_module = await asyncio.to_thread(import_module, "app.tools.query_rewriter")
+                        search_query = await rewrite_module.rewrite_query(question, history)
+                        rag_module = await asyncio.to_thread(import_module, "app.rag")
+                        results = await asyncio.to_thread(rag_module.retrieve_context, search_query, source_filter=source_filter)
                         if results:
                             context_docs = "\n\n".join(r["text"] for r in results)
                 except Exception as e:
@@ -761,13 +763,13 @@ async def study_group_stream(websocket: WebSocket):
                     title = f"📚 Study Group: {_make_title(question)}"
                 else:
                     from app.memory.storage import load_session
-                    existing = load_session(session_id, user_id=user_id)
+                    existing = await asyncio.to_thread(load_session, session_id, user_id=user_id)
                     title = existing.get("title", _make_title(question)) if existing else _make_title(question)
 
                 full_messages = [MemMessage(role=m["role"], content=m["content"]) for m in history]
                 full_messages.append(MemMessage(role="user", content=question))
                 full_messages.append(MemMessage(role="assistant", content=combined_response))
-                save_session(session_id, title, full_messages, user_id=user_id)
+                await asyncio.to_thread(save_session, session_id, title, full_messages, user_id=user_id)
 
                 await websocket.send_text(_json.dumps({"type": "session_meta", "session_id": session_id}))
             except Exception as e:
@@ -798,7 +800,7 @@ async def chat_stream(websocket: WebSocket):
                 if session_id:
                     checked_session_id(session_id)
                     from app.memory.storage import load_session
-                    if not load_session(session_id, user_id=user_id):
+                    if not await asyncio.to_thread(load_session, session_id, user_id=user_id):
                         raise HTTPException(404, "Session not found")
             except HTTPException:
                 await websocket.close(code=1008)
@@ -811,7 +813,7 @@ async def chat_stream(websocket: WebSocket):
                     attached_documents = [legacy]
             
             try:
-                source_filter = scoped_sources(identity, attached_documents)
+                source_filter = await asyncio.to_thread(scoped_sources, identity, attached_documents)
             except HTTPException:
                 await websocket.close(code=1008)
                 return
@@ -835,8 +837,8 @@ async def chat_stream(websocket: WebSocket):
                 await websocket.send_text(chunk_str)
                 
             # Process chat and stream back (with optional document scoping)
-            from app.backend.llm_client import process_chat
-            response_text, _ = await process_chat(question, history, send_chunk, source_filter=source_filter)
+            llm_module = await asyncio.to_thread(import_module, "app.backend.llm_client")
+            response_text, _ = await llm_module.process_chat(question, history, send_chunk, source_filter=source_filter)
             
             # Save the session
             try:
@@ -849,7 +851,7 @@ async def chat_stream(websocket: WebSocket):
                 else:
                     # Keep existing title if we can load it
                     from app.memory.storage import load_session
-                    existing = load_session(session_id, user_id=user_id)
+                    existing = await asyncio.to_thread(load_session, session_id, user_id=user_id)
                     title = existing.get("title", _make_title(question)) if existing else _make_title(question)
 
                 # Reconstruct full history list to save
@@ -858,7 +860,7 @@ async def chat_stream(websocket: WebSocket):
                 full_messages.append(Message(role="user", content=question))
                 full_messages.append(Message(role="assistant", content=response_text))
                 
-                save_session(session_id, title, full_messages, user_id=user_id)
+                await asyncio.to_thread(save_session, session_id, title, full_messages, user_id=user_id)
                 
                 # Let the UI know what the session_id is string
                 import json

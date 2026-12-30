@@ -242,3 +242,91 @@ def test_flashcard_review_matches_pinned_fsrs_and_respects_owner(setup, monkeypa
         assert db.get(FlashcardSchedule, card_id) is not None
     finally:
         db_gen.close()
+
+def test_chat_cold_start_does_not_block_health(setup, monkeypatch):
+    """Hold each synchronous cold-start stage while health must still respond."""
+    import importlib.util
+    import logging
+    import threading
+    from app import logger
+    from app.backend import main
+    c, _, token, _, _, _ = setup
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    gateway_spec = importlib.util.spec_from_file_location("real_gateway_cold_test", Path(__file__).resolve().parents[1] / "app/backend/gateway.py")
+    gateway = importlib.util.module_from_spec(gateway_spec)
+    gateway_spec.loader.exec_module(gateway)
+    started = {name: threading.Event() for name in ("scope", "import", "router")}
+    release = {name: threading.Event() for name in started}
+    router_calls = []
+    def hold_stage(name):
+        started[name].set()
+        if not release[name].wait(timeout=3):
+            raise RuntimeError(f"{name} did not release")
+    def slow_scope(identity, attached):
+        assert identity == "user_A" and attached == []
+        hold_stage("scope")
+        return []
+    class SyntheticRouter:
+        async def acompletion(self, *args, **kwargs):
+            return "synthetic answer"
+    def slow_init():
+        router_calls.append(1)
+        hold_stage("router")
+        return SyntheticRouter()
+    async def process_chat(question, history, send, source_filter):
+        assert source_filter == []
+        answer = await gateway.gateway_acompletion(messages=[])
+        await send('{"type":"token","content":"synthetic answer"}')
+        return answer, []
+    original_import = main.import_module
+    def slow_import(name):
+        if name == "app.backend.llm_client":
+            hold_stage("import")
+            return types.SimpleNamespace(process_chat=process_chat)
+        return original_import(name)
+    monkeypatch.setattr(main, "scoped_sources", slow_scope)
+    monkeypatch.setattr(main, "import_module", slow_import)
+    monkeypatch.setattr(gateway, "initialize_router", slow_init)
+    try:
+        with c.websocket_connect("/chat/stream") as ws:
+            ws.send_json({"token": token(), "question": "Synthetic question"})
+            for name in ("scope", "import", "router"):
+                assert started[name].wait(timeout=2), f"{name} did not start"
+                then = time.monotonic()
+                try:
+                    assert c.get("/health").status_code == 200
+                    assert time.monotonic() - then < 1.5, f"{name} blocked health"
+                finally:
+                    release[name].set()
+            assert ws.receive_json()["content"] == "synthetic answer"
+            assert ws.receive_json()["type"] == "session_meta"
+            assert ws.receive_json()["type"] == "done"
+            assert len(router_calls) == 1
+    finally:
+        for event in release.values():
+            event.set()
+
+
+def test_concurrent_gateway_calls_share_one_cold_initializer(monkeypatch):
+    import asyncio
+    import importlib.util
+    import logging
+    from app import logger
+    monkeypatch.setattr(logger, "get_logger", logging.getLogger)
+    spec = importlib.util.spec_from_file_location("gateway_concurrent_test", Path(__file__).resolve().parents[1] / "app/backend/gateway.py")
+    gateway = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gateway)
+    calls = []
+    class SyntheticRouter:
+        async def acompletion(self, *args, **kwargs):
+            return "ok"
+    def slow_initializer():
+        time.sleep(0.15)
+        calls.append(1)
+        return SyntheticRouter()
+    monkeypatch.setattr(gateway, "initialize_router", slow_initializer)
+    async def check():
+        results = await asyncio.gather(*(gateway.gateway_acompletion(messages=[]) for _ in range(3)))
+        assert results == ["ok"] * 3
+    asyncio.run(check())
+    assert len(calls) == 1

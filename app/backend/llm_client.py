@@ -3,6 +3,7 @@ CereBro LLM Client — Groq only.
 All inference goes through the Groq API (cloud). No Ollama dependency.
 """
 
+import asyncio
 import json
 import datetime
 import os
@@ -74,10 +75,9 @@ async def process_chat(
 
     # ── RAG retrieval ─────────────────────────────────────────────────────────
     try:
-        from app.rag import vector_store
-        if source_filter != [] and vector_store.count() > 0:
+        if source_filter != []:
             search_query = await rewrite_query(question, history)
-            results = retrieve_context(search_query, source_filter=source_filter)
+            results = await asyncio.to_thread(retrieve_context, search_query, source_filter=source_filter)
             if results:
                 if "_debug" in results[0]:
                     rag_debug = results[0].pop("_debug")

@@ -1,6 +1,7 @@
 import time
 import hashlib
 from collections import OrderedDict
+from threading import Lock
 from flashrank import RerankRequest
 from app.logger import get_logger
 
@@ -8,21 +9,27 @@ log = get_logger("rag")
 
 _vector_store = None
 _ranker = None
+_vector_lock = Lock()
+_ranker_lock = Lock()
 
 def _get_vector_store():
     global _vector_store
     if _vector_store is None:
-        from app.vectorstore.store import VectorStore
-        log.info("Loading VectorStore lazily...")
-        _vector_store = VectorStore(load_existing=True)
+        with _vector_lock:
+            if _vector_store is None:
+                from app.vectorstore.store import VectorStore
+                log.info("Loading VectorStore lazily...")
+                _vector_store = VectorStore(load_existing=True)
     return _vector_store
 
 def _get_ranker():
     global _ranker
     if _ranker is None:
-        from flashrank import Ranker
-        log.info("Loading FlashRank Ranker lazily...")
-        _ranker = Ranker(model_name="ms-marco-TinyBERT-L-2-v2")
+        with _ranker_lock:
+            if _ranker is None:
+                from flashrank import Ranker
+                log.info("Loading FlashRank Ranker lazily...")
+                _ranker = Ranker(model_name="ms-marco-TinyBERT-L-2-v2")
     return _ranker
 
 def __getattr__(name):
